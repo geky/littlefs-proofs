@@ -127,23 +127,19 @@ def num_solutions (f : CrcField w -> CrcField w) : Nat
 
 -- as an example proof, we know the number of solutions to any f' is
 -- limited to the size of our field
-lemma num_solutions_le_univ
-  : ∀ f' : CrcField w -> CrcField w, num_solutions f' <= 2^w
+lemma num_solutions_le_univ (f : CrcField w -> CrcField w)
+  : #({y | ∃ x, f x = y} : Finset (CrcField w)) ≤ Nat.card (CrcField w)
   := by
-    intro f'
-    unfold num_solutions
     rw [Finset.univ_filter_exists]
     -- image is le univ
     grw [Finset.card_image_le]
     -- which is 2^w
-    rw [CrcField.card_univ, CrcField.card]
+    rw [CrcField.card_univ]
 
 -- and greater than zero
-lemma num_solutions_gt_zero
-  : ∀ f' : CrcField w -> CrcField w, 0 < num_solutions f'
+lemma num_solutions_gt_zero (f : CrcField w -> CrcField w)
+  : 0 < #({y | ∃ x, f x = y} : Finset (CrcField w))
   := by
-    intro f'
-    unfold num_solutions
     -- this follows from image preserving nonemptiness
     rw [
       Finset.card_pos,
@@ -151,376 +147,424 @@ lemma num_solutions_gt_zero
       Finset.image_nonempty]
     exact Finset.univ_nonempty
 
+-- and the number of solutions to any f' equals the size of our field
+-- iff f' is bijective
+lemma num_solutions_optimal_iff_bijective (f : CrcField w -> CrcField w)
+  : #({y | ∃ x, f x = y} : Finset (CrcField w)) = Nat.card (CrcField w)
+    <-> Function.Bijective f
+  := by
+    simp only [
+      Finset.univ_filter_exists,
+      Nat.card_eq_fintype_card]
+    rw [
+      <-Finset.card_univ,
+      Finset.card_image_iff,
+      Finset.coe_univ,
+      Set.injOn_univ]
+    rw [Finite.injective_iff_bijective]
 
 
---- proofs! ---
+
+--- our core proofs! ---
 
 
 -- proof cube is optimal for Δδ(x) in GF(2^(2^w-1))
-theorem cube_Δδ_optimal (Δc : CrcField w)
-  ---------------------------------------------------------
+
+-- all functions map x and x - Δc to same, max = 2^w/2
+--
+-- use 2* to avoid truncation issues
+lemma any_τ_Δδ_le_half_univ (Δc : CrcField w)
   : ∀ τ' : CrcField w -> CrcField w,
-    num_solutions (fun x : CrcField w => Δδ τ' x Δc)
-      <= num_solutions (fun x : CrcField w => Δδ cube x Δc)
-  ---------------------------------------------------------
+    2*#({y | ∃ x, Δδ τ' x Δc = y} : Finset (CrcField w)) ≤ 2^w
   := by
     intro τ'
+    let Δτ' := (fun x : CrcField w => Δδ τ' x Δc)
+    -- this trivializes when zero
     if Δc_zero? : Δc = 0 then
-      -- this trivializes when zero
+      unfold Δδ
+      simp only [
+        Δc_zero?,
+        add_zero,
+        sub_self,
+        exists_const,
+        Finset.filter_eq,
+        Finset.mem_univ,
+        reduceIte,
+        Finset.card_singleton,
+        mul_one,
+        Nat.succ_le_iff]
+      exact Nat.one_lt_two_pow w_nezero.out
+    else
+    -- all Δτ'(x) is 2 -> 1
+    have Δτ'_two_to_one
+      : ∀ y ∈ ({y | ∃ x, Δτ' x = y} : Finset (CrcField w)),
+        2 ≤ #({x | Δτ' x = y} : Finset (CrcField w))
+      := by
+        -- rewrite to there exists an x1
+        intro y
+        simp only [
+          Finset.univ_filter_exists,
+          Finset.mem_image,
+          Finset.mem_univ,
+          true_and,
+          forall_exists_index]
+        intro x1 x1_in_preimage
+        -- subtracting Δc gives us a second solution
+        let x2 := x1 - Δc
+        have x1_ne_x2 : x1 ≠ x2
+          := by
+            -- we know this is true because Δc != 0
+            unfold x2
+            rw [ne_eq, Eq.comm, sub_eq_self, <-ne_eq]
+            exact Δc_zero?
+        have x2_in_preimage : Δτ' x2 = y
+          := by calc Δτ' x2
+            _ = τ' (x1 - Δc + Δc) - τ' (x1 - Δc)
+              := by unfold Δτ' Δδ x2 ; rfl
+            _ = τ' (x1 + Δc) - τ' x1
+              := by
+                rw [sub_add_cancel]
+                simp only [CharTwo.sub_eq_add]
+                ring
+            _ = Δτ' x1
+              := by unfold Δτ' Δδ ; rfl
+            _ = y
+              := by exact x1_in_preimage
+        -- which proves the set is ≥ 2
+        rw [Nat.succ_le_iff, Finset.one_lt_card]
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨
+          x1, x1_in_preimage,
+          x2, x2_in_preimage,
+          x1_ne_x2⟩
+    -- 2 -> 1 halves the size of our universe
+    have Δτ'_halves_univ
+      : 2*#({y | ∃ x, Δτ' x = y} : Finset (CrcField w))
+        ≤ Nat.card (CrcField w)
+      := by
+        simp only [Finset.univ_filter_exists]
+        -- assume the opposite
+        by_contra Δτ'_gt_univ
+        push Not at Δτ'_gt_univ
+        -- show this via sum of images
+        absurd Finset.card_eq_sum_card_image Δτ' Finset.univ
+        -- if any Δτ' image > 2, sum of images would be larger
+        -- than the universe
+        apply ne_of_lt
+        rw [<-gt_iff_lt]
+        calc ∑ y ∈ Finset.univ.image Δτ', #{x | Δτ' x = y}
+          _ ≥ ∑ y ∈ Finset.univ.image Δτ', 2
+            := by
+              apply Finset.sum_le_sum
+              rw [<-Finset.univ_filter_exists]
+              apply Δτ'_two_to_one
+          _ = 2*#(Finset.univ.image Δτ')
+            := by
+              simp only [Finset.sum_const, smul_eq_mul]
+              ring
+        -- 2*image > univ?
+        rw [CrcField.card_univ]
+        exact Δτ'_gt_univ
+    -- simplify things
+    calc 2*#{y | ∃ x, Δδ τ' x Δc = y}
+      _ = 2*#{y | ∃ x, Δτ' x = y}   := by unfold Δτ' ; rfl
+      -- probably smaller than universe
+      _ ≤ Nat.card (CrcField w)     := by apply Δτ'_halves_univ
+      _ = 2^w                       := by exact CrcField.card w
+
+-- cube expands to a polynomial of degree 2, min = 2^w/2
+--
+-- use 2* to avoid truncation issues
+lemma cube_Δδ_ge_half_univ (Δc : CrcField w) (Δc_nezero : Δc ≠ 0)
+  : 2^w ≤ 2*#({y | ∃ x, Δδ cube x Δc = y} : Finset (CrcField w))
+  := by
+    let Δcube := (fun x : CrcField w => Δδ cube x Δc)
+    -- lean knows all sorts of things about polynomials, we just
+    -- have to map Δcube to one first
+    --
+    -- use the polynomial defined in cube_nontrivial
+    let Δcube_poly : (CrcField w)[X]
+      := (X^2)*C Δc + X*(C Δc^2) + C Δc^3
+    -- prove this is equivalent to cube_nontrivial
+    have Δcube_poly_eq : Δcube = Δcube_poly.eval
+      := by
+        ext x
+        unfold Δcube Δcube_poly
+        rw [cube_nontrivial]
+        simp only [
+          X_pow_mul_C,
+          eval_add,
+          eval_mul,
+          eval_C,
+          eval_pow,
+          eval_X,
+          add_left_inj]
+        ring
+    -- and we know Δcube_poly is degree 2
+    have Δcube_poly_deg2 : Δcube_poly.natDegree = 2
+      := by
+        unfold Δcube_poly
+        compute_degree
+        -- the catch is Δc might be zero, but we know it's not!
+        . exact Δc_nezero
+        -- also 0 ≤ 2
+        . norm_num
+        -- and 1 ≤ 2
+        . norm_num
+    -- lean expresses this strangely due to prioritizing
+    -- consistent < direction, avoiding truncation, etc,
+    -- but our goal here is:
+    --
+    -- FiniteField.card_image_polynomial_eval
+    --     : Fintype.card R
+    --         ≤ p.natDegree
+    --             * #(Finset.univ.image
+    --                 (fun (x : R) => Polynomial.eval x p))
+    --
+    suffices
+      Nat.card (CrcField w)
+        ≤ Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
+      by
+        conv => rhs ; calc 2*#{y | ∃ x, Δδ cube x Δc = y}
+          _ = 2*#(Finset.univ.image Δcube)
+            := by simp only [Δcube, Finset.univ_filter_exists]
+          _ = 2*#(Finset.univ.image Δcube_poly.eval)
+            := by rw [Δcube_poly_eq]
+          _ = Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
+            := by rw [Δcube_poly_deg2]
+        rw [<-CrcField.card]
+        exact this
+    -- can now apply FiniteField.card_image_polynomial_eval
+    rw [Nat.card_eq_fintype_card]
+    refine FiniteField.card_image_polynomial_eval ?_
+    -- just need to show 0 < degree = 2
+    rw [<-Polynomial.natDegree_pos_iff_degree_pos, Δcube_poly_deg2]
+    norm_num
+
+-- proof cube is optimal for Δδ(x) in GF(2^(2^w-1))
+theorem cube_Δδ_optimal (Δc : CrcField w)
+  --------------------------------------------------------
+  : ∀ τ' : CrcField w -> CrcField w,
+    #({y | ∃ x, Δδ τ' x Δc = y} : Finset (CrcField w))
+      ≤ #({y | ∃ x, Δδ cube x Δc = y} : Finset (CrcField w))
+  --------------------------------------------------------
+  := by
+    intro τ'
+    -- this trivializes when zero
+    if Δc_zero? : Δc = 0 then
       unfold Δδ
       simp only [Δc_zero?, add_zero, sub_self, Std.le_refl]
     else
     -- all functions map x and x - Δc to same, max = 2^w / 2
-    --
-    -- use 2* to avoid truncation issues
-    have τ'_le_half
-      : 2*num_solutions (fun x : CrcField w => Δδ τ' x Δc) <= 2^w
-      := by
-        let Δτ' := (fun x : CrcField w => Δδ τ' x Δc)
-        -- all Δτ'(x) is 2 -> 1
-        have Δτ'_two_to_one
-          : ∀ y ∈ ({y | ∃ x, Δτ' x = y} : Finset (CrcField w)),
-            2 <= #({x | Δτ' x = y} : Finset (CrcField w))
-          := by
-            -- rewrite to there exists an x1
-            intro y
-            simp only [
-              Finset.univ_filter_exists,
-              Finset.mem_image,
-              Finset.mem_univ,
-              true_and,
-              forall_exists_index]
-            intro x1 x1_in_preimage
-            -- subtracting Δc gives us a second solution
-            let x2 := x1 - Δc
-            have x1_ne_x2 : x1 ≠ x2
-              := by
-                -- we know this is true because Δc != 0
-                unfold x2
-                rw [ne_eq, Eq.comm, sub_eq_self, <-ne_eq]
-                exact Δc_zero?
-            have x2_in_preimage : Δτ' x2 = y
-              := by calc Δτ' x2
-                _ = τ' (x1 - Δc + Δc) - τ' (x1 - Δc)
-                  := by unfold Δτ' Δδ x2 ; rfl
-                _ = τ' (x1 + Δc) - τ' x1
-                  := by
-                    rw [sub_add_cancel]
-                    simp only [CharTwo.sub_eq_add]
-                    ring
-                _ = Δτ' x1
-                  := by unfold Δτ' Δδ ; rfl
-                _ = y
-                  := by exact x1_in_preimage
-            -- which proves the set is >= 2
-            rw [Nat.succ_le_iff, Finset.one_lt_card]
-            simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-            exact ⟨
-              x1, x1_in_preimage,
-              x2, x2_in_preimage,
-              x1_ne_x2⟩
-        -- 2 -> 1 halves the size of our universe
-        have Δτ'_halves_univ
-          : 2*#({y | ∃ x, Δτ' x = y} : Finset (CrcField w))
-            <= Nat.card (CrcField w)
-          := by
-            simp only [Finset.univ_filter_exists]
-            -- assume the opposite
-            by_contra Δτ'_gt_univ
-            push Not at Δτ'_gt_univ
-            -- show this via sum of images
-            absurd Finset.card_eq_sum_card_image
-              Δτ' (Finset.univ : Finset (CrcField w))
-            -- if any Δτ' image > 2, sum of images would be larger
-            -- than the universe
-            apply ne_of_lt
-            rw [<-gt_iff_lt]
-            calc ∑ y ∈ Finset.univ.image Δτ', #{x | Δτ' x = y}
-              _ >= ∑ y ∈ Finset.univ.image Δτ', 2
-                := by
-                  apply Finset.sum_le_sum
-                  rw [<-Finset.univ_filter_exists]
-                  apply Δτ'_two_to_one
-              _ = 2*#(Finset.univ.image Δτ')
-                := by
-                  simp only [Finset.sum_const, smul_eq_mul]
-                  ring
-            -- 2*image > univ?
-            rw [CrcField.card_univ]
-            exact Δτ'_gt_univ
-        -- simplify things
-        calc 2*num_solutions (fun x : CrcField w => Δδ τ' x Δc)
-          _ = 2*num_solutions Δτ'       := by unfold Δτ' ; rfl
-          _ = 2*#{y | ∃ x, Δτ' x = y}   := by unfold num_solutions ; rfl
-          -- probably smaller than universe
-          _ <= Nat.card (CrcField w)    := by apply Δτ'_halves_univ
-          _ = 2^w                       := by exact CrcField.card w
+    have := any_τ_Δδ_le_half_univ Δc τ'
     -- cube expands to a polynomial of degree 2, min = 2^w / 2
-    --
-    -- use 2* to avoid truncation issues
-    have cube_ge_half
-      : 2^w <= 2*num_solutions (fun x : CrcField w => Δδ cube x Δc)
-      := by
-        let Δcube := (fun x : CrcField w => Δδ cube x Δc)
-        -- lean knows all sorts of things about polynomials, we just
-        -- have to map Δcube to one first
-        --
-        -- use the polynomial defined in cube_nontrivial
-        let Δcube_poly : (CrcField w)[X]
-          := (X^2)*C Δc + X*(C Δc^2) + C Δc^3
-        -- prove this is equivalent to cube_nontrivial
-        have Δcube_poly_eq : Δcube = Δcube_poly.eval
-          := by
-            ext x
-            unfold Δcube Δcube_poly
-            rw [cube_nontrivial]
-            simp only [
-              X_pow_mul_C,
-              eval_add,
-              eval_mul,
-              eval_C,
-              eval_pow,
-              eval_X,
-              add_left_inj]
-            ring
-        -- and we know Δcube_poly is degree 2
-        have Δcube_poly_deg2 : Δcube_poly.natDegree = 2
-          := by
-            unfold Δcube_poly
-            compute_degree
-            -- the catch is Δc might be zero, but we know it's not!
-            . exact Δc_zero?
-            -- also 0 <= 2
-            . norm_num
-            -- and 1 <= 2
-            . norm_num
-        -- lean expresses this strangely due to prioritizing
-        -- consistent < direction, avoiding truncation, etc,
-        -- but our goal here is:
-        --
-        -- FiniteField.card_image_polynomial_eval
-        --     : Fintype.card R
-        --         <= p.natDegree
-        --             * #(Finset.univ.image
-        --                 (fun (x : R) => Polynomial.eval x p))
-        --
-        suffices
-          Nat.card (CrcField w)
-            <= Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
-          by
-            conv => rhs ; calc
-                2*num_solutions (fun x : CrcField w => Δδ cube x Δc)
-              _ = 2*#(Finset.univ.image Δcube)
-                := by simp only [
-                  num_solutions,
-                  Δcube,
-                  Finset.univ_filter_exists]
-              _ = 2*#(Finset.univ.image Δcube_poly.eval)
-                := by rw [Δcube_poly_eq]
-              _ = Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
-                := by rw [Δcube_poly_deg2]
-            rw [<-CrcField.card]
-            exact this
-        -- can now apply FiniteField.card_image_polynomial_eval
-        rw [Nat.card_eq_fintype_card]
-        refine FiniteField.card_image_polynomial_eval ?_
-        -- just need to show 0 < degree = 2
-        rw [<-Polynomial.natDegree_pos_iff_degree_pos, Δcube_poly_deg2]
-        norm_num
+    have := cube_Δδ_ge_half_univ Δc Δc_zero?
     -- max = min, we're done here
     linarith
 
 
 
 -- proof cube is optimal for τg(x) in GF(2^(2^w-1))
-theorem cube_τg_optimal
-  ------------------------------------------------------
-  : ∀ τ' : CrcField w -> CrcField w,
-    num_solutions (fun x : CrcField w => τg τ' x)
-      <= num_solutions (fun x : CrcField w => τg cube x)
-  ------------------------------------------------------
+
+-- x^e is optimal iff e is coprime with the order of the field's
+-- multiplicative cycle
+--
+-- humorously, we do need the e != 0 condition, because while
+-- τ(x)=x^0 collapses the field to {1}, #{1}=1 turns out to be
+-- coprime with the multiplicative cycle of a 1-bit field!
+-- {0,1}ˣ={1} => #({0,1}ˣ)=1
+--
+lemma pow_optimal_iff_coprime_mul (e : Nat) [e_nezero : NeZero e]
+  : #({y | ∃ x, x^e = y} : Finset (CrcField w)) = Nat.card (CrcField w)
+    <-> Nat.Coprime e (Nat.card (CrcField w)ˣ)
   := by
-    -- the basis of our proof
-    --
-    -- x^e is optimal iff e is coprime with the order of the
-    -- field's multiplicative cycle
-    --
-    -- humorously, we do need the e != 0 condition, because while
-    -- τ(x)=x^0 collapses the field to {1}, #{1}=1 turns out to be
-    -- coprime with the multiplicative cycle of a 1-bit field!
-    -- {0,1}ˣ={1} => #({0,1}ˣ)=1
-    --
-    have optimal_iff_coprime_mul (e : Nat) [e_nezero : NeZero e]
+    -- y=0 is a bit of a special case, but we can eliminate it
+    have pow_eq_pow_nezero_add_one
       : #({y | ∃ x, x^e = y} : Finset (CrcField w))
-          = Nat.card (CrcField w)
-        <-> Nat.Coprime e (Nat.card (CrcField w)ˣ)
+        = #({y | (∃ x, x^e = y) ∧ y ≠ 0} : Finset (CrcField w)) + 1
       := by
-        -- y=0 is a bit of a special case, but we can eliminate it
-        have optimal_eq_nezero_plus_one
-          : #({y | ∃ x, x^e = y} : Finset (CrcField w))
-            = #({y | (∃ x, x^e = y) /\ y ≠ 0} : Finset (CrcField w)) + 1
-          := by
-            -- split at y=0 and simplify
-            calc #({y | ∃ x, x^e = y} : Finset (CrcField w))
-              _ = #({y | (∃ x, x^e = y) /\ y ≠ 0} : Finset (CrcField w))
-                  + #({y | (∃ x, x^e = y) /\ y = 0} : Finset (CrcField w))
-                := by rw [
-                  <-Finset.card_filter_add_card_filter_not (· = 0),
-                  Finset.filter_filter,
-                  Finset.filter_filter,
-                  Nat.add_comm]
-            -- simplifying this gives us a set with
-            -- one element
-            conv => lhs ; rhs ; arg 1 ; calc
-                ({y | (∃ x, x^e = y) /\ y = 0} : Finset (CrcField w))
-              _ = ({0} : Finset (CrcField w))
-                := by
-                  -- simplify things
-                  ext y
-                  simp only [
-                    Finset.mem_filter,
-                    Finset.mem_univ,
-                    true_and,
-                    Finset.mem_singleton,
-                    and_iff_right_iff_imp]
-                  intro y_eqzero
-                  -- show 0^3 = 0
-                  use 0
-                  rw [zero_pow e_nezero.out]
-                  exact y_eqzero.symm
-            rw [Finset.card_singleton]
-        rw [optimal_eq_nezero_plus_one]
-        -- we also want to swap the +1 around, but this is kinda
-        -- tricky with Nat truncating to zero, need to show pos
+        -- split at y=0 and simplify
+        calc #({y | ∃ x, x^e = y} : Finset (CrcField w))
+          _ = #({y | (∃ x, x^e = y) ∧ y ≠ 0} : Finset (CrcField w))
+              + #({y | (∃ x, x^e = y) ∧ y = 0} : Finset (CrcField w))
+            := by rw [
+              <-Finset.card_filter_add_card_filter_not (· = 0),
+              Finset.filter_filter,
+              Finset.filter_filter,
+              Nat.add_comm]
+        -- simplifying this gives us a set with
+        -- one element
+        conv => lhs ; rhs ; arg 1 ; calc
+            ({y | (∃ x, x^e = y) ∧ y = 0} : Finset (CrcField w))
+          _ = ({0} : Finset (CrcField w))
+            := by
+              -- simplify things
+              ext y
+              simp only [
+                Finset.mem_filter,
+                Finset.mem_univ,
+                true_and,
+                Finset.mem_singleton,
+                and_iff_right_iff_imp]
+              intro y_eqzero
+              -- show 0^3 = 0
+              use 0
+              rw [zero_pow e_nezero.out]
+              exact y_eqzero.symm
+        rw [Finset.card_singleton]
+    rw [pow_eq_pow_nezero_add_one]
+    -- we also want to swap the +1 around, but this is kinda
+    -- tricky with Nat truncating to zero, need to show pos
+    rw [
+      <-Nat.sub_one_add_one_eq_of_pos Nat.card_pos,
+      Nat.add_right_cancel_iff]
+    -- with y=0 eliminated, we can rewrite everything in
+    -- terms of our multiplicative cycle
+    have pow_nezero_eq_mul
+      : #({y | (∃ x, x^e = y) ∧ y ≠ 0} : Finset (CrcField w))
+        = #({y | ∃ x, x^e = y} : Finset (CrcField w)ˣ)
+      := by
+        -- we can show this via units equivalence
         rw [
-          <-Nat.sub_one_add_one_eq_of_pos Nat.card_pos,
-          Nat.add_right_cancel_iff]
-        -- with y=0 eliminated, we can rewrite everything in
-        -- terms of our multiplicative cycle
-        have optimal_eq_mul
-          : #({y | (∃ x, x^e = y) /\ y ≠ 0} : Finset (CrcField w))
-            = #({y | ∃ x, x^e = y} : Finset (CrcField w)ˣ)
+          <-Finset.filter_filter,
+          <-Finset.card_subtype (· ≠ 0)]
+        refine Finset.card_equiv unitsEquivNeZero.symm ?_
+        -- now we just need to prove bijectivity
+        intro ⟨y, y_nezero⟩
+        simp only [
+          ne_eq,
+          Finset.univ_filter_exists,
+          Finset.mem_subtype,
+          Finset.mem_image,
+          Finset.mem_univ,
+          true_and,
+          unitsEquivNeZero_symm_apply]
+        simp only [
+          Units.ext_iff,
+          Units.val_pow_eq_pow_val,
+          Units.val_mk0]
+        constructor
+        . -- (∃ x : (CrcField w), x^e = y)
+          --   -> (∃ x : (CrcField w)ˣ, ↑x^e = y)
+          intro ⟨x, τx_eq_y⟩
+          have x_nezero : x ≠ 0
+            := by
+              by_contra x_eqzero
+              absurd τx_eq_y
+              rw [x_eqzero, zero_pow e_nezero.out, Eq.comm]
+              exact y_nezero
+          use Units.mk0 x x_nezero
+          exact τx_eq_y
+        . -- (∃ x : (CrcField w)ˣ, ↑x^e = y)
+          --   -> (∃ x : (CrcField w), x^e = y)
+          intro ⟨x, τx_eq_y⟩
+          use x.val
+    rw [pow_nezero_eq_mul, <-Nat.card_units]
+    -- it's useful to show this is equivalent to bijectivity
+    have pow_optimal_iff_bijective
+      : #({y | ∃ x, x^e = y} : Finset (CrcField w)ˣ)
+          = Nat.card (CrcField w)ˣ
+        <-> Function.Bijective (fun (x : (CrcField w)ˣ) => x^e)
+      := by
+        simp only [
+          Finset.univ_filter_exists,
+          Nat.card_eq_fintype_card]
+        rw [
+          <-Finset.card_univ,
+          Finset.card_image_iff,
+          Finset.coe_univ,
+          Set.injOn_univ]
+        rw [Finite.injective_iff_bijective]
+    -- optimal implies coprime
+    have coprime_of_pow_optimal
+      : #({y | ∃ x, x^e = y} : Finset (CrcField w)ˣ)
+          = Nat.card (CrcField w)ˣ
+        -> Nat.Coprime e (Nat.card (CrcField w)ˣ)
+      := by
+        intro e_optimal
+        -- assume the opposite
+        by_contra not_coprime
+        -- not coprime implies gcd ne 1, which means there
+        -- exists a prime factor
+        obtain ⟨p, p_prime, p_dvd_gcd⟩
+          := Nat.exists_prime_and_dvd (
+            by
+              have h := not_coprime
+              rw [Nat.coprime_iff_gcd_eq_one] at h
+              rw [Nat.card_eq_fintype_card] at h
+              exact h)
+        obtain ⟨p_dvd_e, p_dvd_mul⟩
+          := Nat.dvd_gcd_iff.mp p_dvd_gcd
+        -- implying an element g of order p
+        obtain ⟨g, g_orderof⟩
+          := exists_prime_orderOf_dvd_card p
+            (hp := ⟨p_prime⟩)
+            (hdvd := p_dvd_mul)
+        -- note this implies g != 1
+        have g_ne_one : g ≠ 1
           := by
-            -- we can show this via units equivalence
-            rw [
-              <-Finset.filter_filter,
-              <-Finset.card_subtype (· ≠ 0)]
-            refine Finset.card_equiv unitsEquivNeZero.symm ?_
-            -- now we just need to prove bijectivity
-            intro ⟨y, y_nezero⟩
-            simp only [
-              ne_eq,
-              Finset.univ_filter_exists,
-              Finset.mem_subtype,
-              Finset.mem_image,
-              Finset.mem_univ,
-              true_and,
-              unitsEquivNeZero_symm_apply]
-            simp only [
-              Units.ext_iff,
-              Units.val_pow_eq_pow_val,
-              Units.val_mk0]
-            constructor
-            . -- (∃ x : (CrcField w), x^e = y)
-              --   -> (∃ x : (CrcField w)ˣ, ↑x^e = y)
-              intro ⟨x, τx_eq_y⟩
-              have x_nezero : x ≠ 0
-                := by
-                  by_contra x_eqzero
-                  absurd τx_eq_y
-                  rw [x_eqzero, zero_pow e_nezero.out, Eq.comm]
-                  exact y_nezero
-              use Units.mk0 x x_nezero
-              exact τx_eq_y
-            . -- (∃ x : (CrcField w)ˣ, ↑x^e = y)
-              --   -> (∃ x : (CrcField w), x^e = y)
-              intro ⟨x, τx_eq_y⟩
-              use x.val
-        rw [optimal_eq_mul, <-Nat.card_units]
-        -- it's useful to show this is equivalent to bijectivity
-        have optimal_iff_bijective
-          : #({y | ∃ x, x^e = y} : Finset (CrcField w)ˣ)
-              = Nat.card (CrcField w)ˣ
-            <-> Function.Bijective (fun (x : (CrcField w)ˣ) => x^e)
+            by_contra g_eq_one
+            absurd g_orderof
+            rw [g_eq_one, orderOf_one, Eq.comm]
+            exact p_prime.ne_one
+        -- p divides e, therefore g^e = 1
+        have g_pow_e_eq_one : g^e = 1
           := by
-            simp only [
-              Finset.univ_filter_exists,
-              Nat.card_eq_fintype_card]
-            rw [
-              <-Finset.card_univ,
-              Finset.card_image_iff,
-              Finset.coe_univ,
-              Set.injOn_univ]
-            rw [Finite.injective_iff_bijective]
-        -- optimal implies coprime
-        have coprime_of_optimal
-          : #({y | ∃ x, x^e = y} : Finset (CrcField w)ˣ)
-              = Nat.card (CrcField w)ˣ
-            -> Nat.Coprime e (Nat.card (CrcField w)ˣ)
+            have h := p_dvd_e
+            rw [<-g_orderof, orderOf_dvd_iff_pow_eq_one] at h
+            exact h
+        -- of course, 1^e = 1
+        have one_pow_e_eq_one : (1 : (CrcField w)ˣ)^e = 1
+          := by exact one_pow e
+        -- which, if x^e is bijective, implies g = 1
+        have g_eq_one : g = 1
           := by
-            intro e_optimal
-            -- assume the opposite
-            by_contra not_coprime
-            -- not coprime implies gcd ne 1, which means there
-            -- exists a prime factor
-            obtain ⟨p, p_prime, p_dvd_gcd⟩
-              := Nat.exists_prime_and_dvd (
-                by
-                  have h := not_coprime
-                  rw [Nat.coprime_iff_gcd_eq_one] at h
-                  rw [Nat.card_eq_fintype_card] at h
-                  exact h)
-            obtain ⟨p_dvd_e, p_dvd_mul⟩
-              := Nat.dvd_gcd_iff.mp p_dvd_gcd
-            -- implying an element g of order p
-            obtain ⟨g, g_orderof⟩
-              := exists_prime_orderOf_dvd_card p
-                (hp := ⟨p_prime⟩)
-                (hdvd := p_dvd_mul)
-            -- note this implies g != 1
-            have g_ne_one : g ≠ 1
-              := by
-                by_contra g_eq_one
-                absurd g_orderof
-                rw [g_eq_one, orderOf_one, Eq.comm]
-                exact p_prime.ne_one
-            -- p divides e, therefore g^e = 1
-            have g_pow_e_eq_one : g^e = 1
-              := by
-                have h := p_dvd_e
-                rw [<-g_orderof, orderOf_dvd_iff_pow_eq_one] at h
-                exact h
-            -- of course, 1^e = 1
-            have one_pow_e_eq_one : (1 : (CrcField w)ˣ)^e = 1
-              := by exact one_pow e
-            -- which, if x^e is bijective, implies g = 1
-            have g_eq_one : g = 1
-              := by
-                have h := g_pow_e_eq_one
-                rw [<-one_pow_e_eq_one] at h
-                have e_bijective
-                  := optimal_iff_bijective.mp e_optimal
-                apply e_bijective.1 at h
-                exact h
-            contradiction
-        -- coprime implies optimal
-        have optimal_of_coprime
-          : Nat.Coprime e (Nat.card (CrcField w)ˣ)
-            -> #({y | ∃ x, x^e = y} : Finset (CrcField w)ˣ)
-              = Nat.card (CrcField w)ˣ
-          := by
-            intro e_coprime
-            -- first show cardinality implies x^e bijective
-            rw [optimal_iff_bijective]
-            -- which is only possible if e is coprime
-            exact Nat.Coprime.pow_left_bijective e_coprime.symm
-        exact ⟨coprime_of_optimal, optimal_of_coprime⟩
+            have h := g_pow_e_eq_one
+            rw [<-one_pow_e_eq_one] at h
+            have e_bijective := pow_optimal_iff_bijective.mp e_optimal
+            apply e_bijective.1 at h
+            exact h
+        contradiction
+    -- coprime implies optimal
+    have pow_optimal_of_coprime
+      : Nat.Coprime e (Nat.card (CrcField w)ˣ)
+        -> #({y | ∃ x, x^e = y} : Finset (CrcField w)ˣ)
+          = Nat.card (CrcField w)ˣ
+      := by
+        intro e_coprime
+        -- first show cardinality implies x^e bijective
+        rw [pow_optimal_iff_bijective]
+        -- which is only possible if e is coprime
+        exact Nat.Coprime.pow_left_bijective e_coprime.symm
+    exact ⟨coprime_of_pow_optimal, pow_optimal_of_coprime⟩
+
+-- proof that a coprime (b - c) and a divides b implies a coprime c
+lemma coprime_dvd_sub_of_coprime (a b c : Nat) (b_ge_c : b ≥ c)
+  : Dvd.dvd a b -> Nat.Coprime a c -> Nat.Coprime a (b - c)
+  := by
+    intro a_dvd_b a_coprime_c
+    -- coprime is equivalent to gcd a b = 1
+    unfold Nat.Coprime
+    -- Nat.gcd_sub_left_right_of_dvd does most of the work
+    -- here, it's basically a proof of the above but in
+    -- terms of gcd
+    rw [Nat.gcd_sub_left_right_of_dvd a b_ge_c a_dvd_b]
+    exact a_coprime_c
+
+-- proof cube is optimal for τg(x) in GF(2^(2^w-1))
+theorem cube_τg_optimal
+  -----------------------------------------------------
+  : ∀ τ' : CrcField w -> CrcField w,
+    #({y | ∃ x, τg τ' x = y} : Finset (CrcField w))
+      ≤ #({y | ∃ x, τg cube x = y} : Finset (CrcField w))
+  -----------------------------------------------------
+  := by
     -- unfold things
     intro τ'
-    unfold num_solutions τg cube
+    unfold τg cube
     -- τ'(x) is probably smaller than the universe
-    calc #({y | ∃ x, τ' x = y} : Finset (CrcField w))
-      _ <= #(Finset.univ : Finset (CrcField w))
+    calc #{y | ∃ x, τ' x = y}
+      _ ≤ #Finset.univ
         := by
           rw [Finset.univ_filter_exists]
           exact Finset.card_image_le
@@ -530,7 +574,7 @@ theorem cube_τg_optimal
     rw [<-ge_iff_le]
     apply ge_of_eq
     -- change the goal to coprimality using optimal_iff_coprime_mul
-    rw [optimal_iff_coprime_mul 3]
+    rw [pow_optimal_iff_coprime_mul 3]
     -- expand order of multiplicative cycle
     obtain ⟨n, n_word_sized⟩ := w_word_sized.out
     conv => rhs ; calc Nat.card (CrcField w)ˣ
@@ -597,7 +641,7 @@ theorem cube_τg_optimal
         -- lol
         contradiction
     -- need to also show ge
-    have fermat_prod_ge_power_of_two : (2^2^n - 1) >= (2^(2^n-1))
+    have fermat_prod_ge_power_of_two : (2^2^n - 1) ≥ (2^(2^n-1))
       := by
         apply Nat.le_of_lt
         rw [
@@ -608,19 +652,6 @@ theorem cube_τg_optimal
           tsub_pos_iff_lt,
           Nat.one_lt_two_pow_iff]
         exact w_nezero.out
-    -- proof that a coprime (b - c) and a divides b implies
-    -- a coprime c
-    have coprime_dvd_sub_of_coprime (a b c : Nat) (b_ge_c : b >= c)
-      : Dvd.dvd a b -> Nat.Coprime a c -> Nat.Coprime a (b - c)
-      := by
-        intro a_dvd_b a_coprime_c
-        -- coprime is equivalent to gcd a b = 1
-        unfold Nat.Coprime
-        -- Nat.gcd_sub_left_right_of_dvd does most of the work
-        -- here, it's basically a proof of the above but in
-        -- terms of gcd
-        rw [Nat.gcd_sub_left_right_of_dvd a b_ge_c a_dvd_b]
-        exact a_coprime_c
     -- now we just need to put everything together
     apply coprime_dvd_sub_of_coprime 3 (2^2^n - 1) (2^(2^n-1))
     . exact fermat_prod_ge_power_of_two
