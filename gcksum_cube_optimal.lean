@@ -589,22 +589,20 @@ theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
                       = Nat.card (CrcField w)ˣ
                     -> Nat.Coprime e (Nat.card (CrcField w)ˣ)
                   := by
-                    -- TODO surely this can be simplified
-                    -- - exists_prime_orderOf_dvd_card
-                    -- - Nat.not_coprime_of_dvd_of_dvd
                     intro e_optimal
                     -- assume the opposite
                     by_contra not_coprime
-                    -- not coprime implies gcd not 1
-                    have gcd_ne_one := not_coprime 
-                    rw [Nat.card_eq_fintype_card,
-                        Nat.coprime_iff_gcd_eq_one]
-                      at gcd_ne_one
-                    -- which means there exists a prime factor
+                    -- not coprime implies gcd ne 1, which means there
+                    -- exists a prime factor
                     obtain ⟨p, p_prime, p_dvd_gcd⟩
-                      := Nat.exists_prime_and_dvd gcd_ne_one
-                    rw [Nat.dvd_gcd_iff] at p_dvd_gcd
-                    obtain ⟨p_dvd_e, p_dvd_mul⟩ := p_dvd_gcd
+                      := Nat.exists_prime_and_dvd (
+                        by
+                          have h := not_coprime
+                          rw [Nat.coprime_iff_gcd_eq_one] at h
+                          rw [Nat.card_eq_fintype_card] at h
+                          exact h)
+                    obtain ⟨p_dvd_e, p_dvd_mul⟩
+                      := Nat.dvd_gcd_iff.mp p_dvd_gcd
                     -- implying an element g of order p
                     obtain ⟨g, g_orderof⟩
                       := exists_prime_orderOf_dvd_card p
@@ -618,19 +616,21 @@ theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
                         rw [g_eq_one, orderOf_one, Eq.comm]
                         exact p_prime.ne_one
                     -- p divides e, therefore g^e = 1
-                    have g_pow_e_eq_one := p_dvd_e
-                    rw [<-g_orderof, orderOf_dvd_iff_pow_eq_one]
-                      at g_pow_e_eq_one
+                    have g_pow_e_eq_one : g^e = 1
+                      := by
+                        have h := p_dvd_e
+                        rw [<-g_orderof, orderOf_dvd_iff_pow_eq_one] at h
+                        exact h
                     -- of course, 1^e = 1
-                    have one_pow_e_eq_one
-                      := one_pow e (M := (CrcField w)ˣ)
+                    have one_pow_e_eq_one : (1 : (CrcField w)ˣ)^e = 1
+                      := by exact one_pow e
                     -- which, if x^e is bijective, implies g = 1
-                    have e_bijective := e_optimal
-                    rw [optimal_iff_bijective] at e_bijective
                     have g_eq_one : g = 1
                       := by
                         have h := g_pow_e_eq_one
                         rw [<-one_pow_e_eq_one] at h
+                        have e_bijective
+                          := optimal_iff_bijective.mp e_optimal
                         apply e_bijective.1 at h
                         exact h
                     contradiction
@@ -644,8 +644,7 @@ theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
                     -- first show cardinality implies x^e bijective
                     rw [optimal_iff_bijective]
                     -- which is only possible if e is coprime
-                    refine Nat.Coprime.pow_left_bijective ?_
-                    exact e_coprime.symm
+                    exact Nat.Coprime.pow_left_bijective e_coprime.symm
                 exact ⟨coprime_of_optimal, optimal_of_coprime⟩
         -- unfold things
         unfold num_sols cube
