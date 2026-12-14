@@ -12,8 +12,8 @@ noncomputable section
 --set_option pp.all true
 --set_option pp.notation false -- good for unknown syntax
 --set_option pp.numeralTypes true
---set_option pp.funBinderTypes true
---set_option pp.coercions.types true
+set_option pp.funBinderTypes true
+set_option pp.coercions.types true
 --set_option pp.explicit true
 
 
@@ -122,16 +122,16 @@ theorem cube_nontrivial
 --       Additive-combinatorics/Sets/
 --       #Mathlib-Phrasebook--Additive-combinatorics--Sets
 --
-def num_sols (f : CrcField w -> CrcField w) : Nat
-  := #{y : CrcField w | ∃ x : CrcField w, f x = y}
+def num_solutions (f : CrcField w -> CrcField w) : Nat
+  := #({y | ∃ x, f x = y} : Finset (CrcField w))
 
 -- as an example proof, we know the number of solutions to any f' is
 -- limited to the size of our field
-lemma num_sols_le_univ
-  : ∀ f' : CrcField w -> CrcField w, num_sols f' <= 2^w
+lemma num_solutions_le_univ
+  : ∀ f' : CrcField w -> CrcField w, num_solutions f' <= 2^w
   := by
     intro f'
-    unfold num_sols
+    unfold num_solutions
     rw [Finset.univ_filter_exists]
     -- image is le univ
     grw [Finset.card_image_le]
@@ -139,11 +139,11 @@ lemma num_sols_le_univ
     rw [CrcField.card_univ, CrcField.card]
 
 -- and greater than zero
-lemma num_sols_gt_zero
-  : ∀ f' : CrcField w -> CrcField w, 0 < num_sols f'
+lemma num_solutions_gt_zero
+  : ∀ f' : CrcField w -> CrcField w, 0 < num_solutions f'
   := by
     intro f'
-    unfold num_sols
+    unfold num_solutions
     -- this follows from image preserving nonemptiness
     rw [
       Finset.card_pos,
@@ -158,11 +158,11 @@ lemma num_sols_gt_zero
 
 -- proof cube is optimal for Δδ(x) in GF(2^(2^w-1))
 theorem cube_Δδ_optimal (Δc : CrcField w)
-  ----------------------------------------------------
+  ---------------------------------------------------------
   : ∀ τ' : CrcField w -> CrcField w,
-    num_sols (fun x : CrcField w => Δδ τ' x Δc)
-      <= num_sols (fun x : CrcField w => Δδ cube x Δc)
-  ----------------------------------------------------
+    num_solutions (fun x : CrcField w => Δδ τ' x Δc)
+      <= num_solutions (fun x : CrcField w => Δδ cube x Δc)
+  ---------------------------------------------------------
   := by
     intro τ'
     if Δc_zero? : Δc = 0 then
@@ -174,7 +174,7 @@ theorem cube_Δδ_optimal (Δc : CrcField w)
     --
     -- use 2* to avoid truncation issues
     have τ'_le_half
-      : 2*num_sols (fun x : CrcField w => Δδ τ' x Δc) <= 2^w
+      : 2*num_solutions (fun x : CrcField w => Δδ τ' x Δc) <= 2^w
       := by
         let Δτ' := (fun x : CrcField w => Δδ τ' x Δc)
         -- all Δτ'(x) is 2 -> 1
@@ -249,9 +249,9 @@ theorem cube_Δδ_optimal (Δc : CrcField w)
             rw [CrcField.card_univ]
             exact Δτ'_gt_univ
         -- simplify things
-        calc 2*num_sols (fun x : CrcField w => Δδ τ' x Δc)
-          _ = 2*num_sols Δτ'            := by unfold Δτ' ; rfl
-          _ = 2*#{y | ∃ x, Δτ' x = y}   := by unfold num_sols ; rfl
+        calc 2*num_solutions (fun x : CrcField w => Δδ τ' x Δc)
+          _ = 2*num_solutions Δτ'       := by unfold Δτ' ; rfl
+          _ = 2*#{y | ∃ x, Δτ' x = y}   := by unfold num_solutions ; rfl
           -- probably smaller than universe
           _ <= Nat.card (CrcField w)    := by apply Δτ'_halves_univ
           _ = 2^w                       := by exact CrcField.card w
@@ -259,7 +259,7 @@ theorem cube_Δδ_optimal (Δc : CrcField w)
     --
     -- use 2* to avoid truncation issues
     have cube_ge_half
-      : 2^w <= 2*num_sols (fun x : CrcField w => Δδ cube x Δc)
+      : 2^w <= 2*num_solutions (fun x : CrcField w => Δδ cube x Δc)
       := by
         let Δcube := (fun x : CrcField w => Δδ cube x Δc)
         -- lean knows all sorts of things about polynomials, we just
@@ -308,9 +308,13 @@ theorem cube_Δδ_optimal (Δc : CrcField w)
           Nat.card (CrcField w)
             <= Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
           by
-            conv => rhs ; calc 2*num_sols (fun x : CrcField w => Δδ cube x Δc)
+            conv => rhs ; calc
+                2*num_solutions (fun x : CrcField w => Δδ cube x Δc)
               _ = 2*#(Finset.univ.image Δcube)
-                := by simp only [num_sols, Δcube, Finset.univ_filter_exists]
+                := by simp only [
+                  num_solutions,
+                  Δcube,
+                  Finset.univ_filter_exists]
               _ = 2*#(Finset.univ.image Δcube_poly.eval)
                 := by rw [Δcube_poly_eq]
               _ = Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
@@ -330,11 +334,11 @@ theorem cube_Δδ_optimal (Δc : CrcField w)
 
 -- proof cube is optimal for τg(x) in GF(2^(2^w-1))
 theorem cube_τg_optimal
-  -------------------------------------------------
+  ------------------------------------------------------
   : ∀ τ' : CrcField w -> CrcField w,
-    num_sols (fun x : CrcField w => τg τ' x)
-      <= num_sols (fun x : CrcField w => τg cube x)
-  -------------------------------------------------
+    num_solutions (fun x : CrcField w => τg τ' x)
+      <= num_solutions (fun x : CrcField w => τg cube x)
+  ------------------------------------------------------
   := by
     -- the basis of our proof
     --
@@ -513,7 +517,7 @@ theorem cube_τg_optimal
         exact ⟨coprime_of_optimal, optimal_of_coprime⟩
     -- unfold things
     intro τ'
-    unfold num_sols τg cube
+    unfold num_solutions τg cube
     -- τ'(x) is probably smaller than the universe
     calc #({y | ∃ x, τ' x = y} : Finset (CrcField w))
       _ <= #(Finset.univ : Finset (CrcField w))
