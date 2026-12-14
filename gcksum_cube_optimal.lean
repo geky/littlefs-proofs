@@ -3,7 +3,6 @@ module
 
 import Mathlib
 
--- TODO figure out what this means
 open Classical
 open scoped Finset
 open Polynomial
@@ -19,7 +18,7 @@ noncomputable section
 
 
 -- our Crc-sized field
-abbrev CrcField (w : Nat) [NeZero w] [Fact (∃ n, w = (2^n)-1)]
+abbrev CrcField (w : Nat) [NeZero w] [Fact (∃ n, w = 2^n-1)]
   : Type
   := GaloisField 2 w
 
@@ -27,16 +26,16 @@ abbrev CrcField (w : Nat) [NeZero w] [Fact (∃ n, w = (2^n)-1)]
 namespace CrcField
 
   -- CrcField w is instance of Fintype
-  instance {w : Nat} [NeZero w] [Fact (∃ n, w = (2^n)-1)]
+  instance {w : Nat} [NeZero w] [Fact (∃ n, w = 2^n-1)]
     : Fintype (CrcField w) := Fintype.ofFinite (GaloisField 2 w)
 
   -- size of the field
-  lemma card (w : Nat) [w_nezero : NeZero w] [Fact (∃ n, w = (2^n)-1)]
+  lemma card (w : Nat) [w_nezero : NeZero w] [Fact (∃ n, w = 2^n-1)]
     : Nat.card (CrcField w) = 2^w
     := GaloisField.card 2 w w_nezero.out
 
   -- size of the universe
-  lemma card_univ (w : Nat) [NeZero w] [Fact (∃ n, w = (2^n)-1)]
+  lemma card_univ (w : Nat) [NeZero w] [Fact (∃ n, w = 2^n-1)]
     : #(Finset.univ : Finset (CrcField w)) = Nat.card (CrcField w)
     := by rw [Finset.card_univ, <-Nat.card_eq_fintype_card]
 
@@ -45,7 +44,7 @@ end CrcField
 -- w is implicit for rest of file
 variable {w : Nat}
   [w_nezero : NeZero w]
-  [w_word_sized : Fact (exists e, w = (2^e)-1)]
+  [w_word_sized : Fact (∃ n, w = 2^n-1)]
 
 #check CrcField
 
@@ -55,7 +54,7 @@ def cube (x : CrcField w) : CrcField w
   := x^3
 
 -- our core gcksum functions
-def g (τ : CrcField w -> CrcField w) (x : CrcField w) : CrcField w
+def τg (τ : CrcField w -> CrcField w) (x : CrcField w) : CrcField w
   := τ x
 
 def Δδ (τ : CrcField w -> CrcField w) (x Δc : CrcField w) : CrcField w
@@ -63,11 +62,12 @@ def Δδ (τ : CrcField w -> CrcField w) (x Δc : CrcField w) : CrcField w
 
 
 -- proof noop is trivial
-theorem noop_trivial (g Δc : CrcField w)
-  ------------------------
-  : Δδ id g Δc = Δc
-  ------------------------
+theorem noop_trivial
+  --------------------------------------
+  : ∀ g Δc : CrcField w, Δδ id g Δc = Δc
+  --------------------------------------
   := by
+    intro g Δc
     -- expand delta
     unfold Δδ
     -- simplify
@@ -79,11 +79,11 @@ theorem noop_trivial (g Δc : CrcField w)
 theorem linear_trivial
     (τ : CrcField w -> CrcField w)
     [τ_linear : Fact (IsLinearMap (CrcField w) τ)]
-    (g Δc : CrcField w)
-  -------------------------
-  : Δδ τ g Δc = τ Δc
-  -------------------------
+  ---------------------------------------
+  : ∀ g Δc : CrcField w, Δδ τ g Δc = τ Δc
+  ---------------------------------------
   := by
+    intro g Δc
     -- expand delta
     unfold Δδ
     -- simplify
@@ -92,11 +92,12 @@ theorem linear_trivial
       _ = τ Δc             := by ring
 
 -- proof cube is non-trivial
-theorem cube_nontrivial (g Δc : CrcField w)
-  ----------------------------------------------------
-  : Δδ cube g Δc = (g^2)*Δc + g*(Δc^2) + Δc^3
-  ----------------------------------------------------
+theorem cube_nontrivial
+  ----------------------------------------------------------------
+  : ∀ g Δc : CrcField w, Δδ cube g Δc = (g^2)*Δc + g*(Δc^2) + Δc^3
+  ----------------------------------------------------------------
   := by
+    intro g Δc
     -- unfold delta and cube
     unfold Δδ cube
     -- simplify
@@ -124,11 +125,12 @@ theorem cube_nontrivial (g Δc : CrcField w)
 def num_sols (f : CrcField w -> CrcField w) : Nat
   := #{y : CrcField w | ∃ x : CrcField w, f x = y}
 
--- as an example proof, we know the number of solutions to any τ is
+-- as an example proof, we know the number of solutions to any f' is
 -- limited to the size of our field
-lemma num_sols_le_univ (τ' : CrcField w -> CrcField w)
-  : num_sols τ' <= 2^w
+lemma num_sols_le_univ
+  : ∀ f' : CrcField w -> CrcField w, num_sols f' <= 2^w
   := by
+    intro f'
     unfold num_sols
     rw [Finset.univ_filter_exists]
     -- image is le univ
@@ -137,9 +139,10 @@ lemma num_sols_le_univ (τ' : CrcField w -> CrcField w)
     rw [CrcField.card_univ, CrcField.card]
 
 -- and greater than zero
-lemma num_sols_gt_zero (τ' : CrcField w -> CrcField w)
-  : 0 < num_sols τ'
+lemma num_sols_gt_zero
+  : ∀ f' : CrcField w -> CrcField w, 0 < num_sols f'
   := by
+    intro f'
     unfold num_sols
     -- this follows from image preserving nonemptiness
     rw [
@@ -153,25 +156,27 @@ lemma num_sols_gt_zero (τ' : CrcField w -> CrcField w)
 --- proofs! ---
 
 
--- proof cube is optimal for delta(x) in GF(2^(2^w)-1)
-theorem cube_Δδ_optimal (τ' : CrcField w -> CrcField w) (Δc : CrcField w)
-  ----------------------------------------------
-  : num_sols (fun x => Δδ cube x Δc)
-    >= num_sols (fun x => Δδ τ' x Δc)
-  ----------------------------------------------
+-- proof cube is optimal for Δδ(x) in GF(2^(2^w-1))
+theorem cube_Δδ_optimal (Δc : CrcField w)
+  ----------------------------------------------------
+  : ∀ τ' : CrcField w -> CrcField w,
+    num_sols (fun x : CrcField w => Δδ τ' x Δc)
+      <= num_sols (fun x : CrcField w => Δδ cube x Δc)
+  ----------------------------------------------------
   := by
+    intro τ'
     if Δc_zero? : Δc = 0 then
       -- this trivializes when zero
       unfold Δδ
-      simp only [Δc_zero?, add_zero, sub_self, ge_iff_le, Std.le_refl]
+      simp only [Δc_zero?, add_zero, sub_self, Std.le_refl]
     else
     -- all functions map x and x - Δc to same, max = 2^w / 2
     --
     -- use 2* to avoid truncation issues
     have τ'_le_half
-      : 2*num_sols (fun x => Δδ τ' x Δc) <= 2^w
+      : 2*num_sols (fun x : CrcField w => Δδ τ' x Δc) <= 2^w
       := by
-        let Δτ' := (fun x => Δδ τ' x Δc)
+        let Δτ' := (fun x : CrcField w => Δδ τ' x Δc)
         -- all Δτ'(x) is 2 -> 1
         have Δτ'_two_to_one
           : ∀ y ∈ ({y | ∃ x, Δτ' x = y} : Finset (CrcField w)),
@@ -244,7 +249,7 @@ theorem cube_Δδ_optimal (τ' : CrcField w -> CrcField w) (Δc : CrcField w)
             rw [CrcField.card_univ]
             exact Δτ'_gt_univ
         -- simplify things
-        calc 2*num_sols (fun x => Δδ τ' x Δc)
+        calc 2*num_sols (fun x : CrcField w => Δδ τ' x Δc)
           _ = 2*num_sols Δτ'            := by unfold Δτ' ; rfl
           _ = 2*#{y | ∃ x, Δτ' x = y}   := by unfold num_sols ; rfl
           -- probably smaller than universe
@@ -254,9 +259,9 @@ theorem cube_Δδ_optimal (τ' : CrcField w -> CrcField w) (Δc : CrcField w)
     --
     -- use 2* to avoid truncation issues
     have cube_ge_half
-      : 2^w <= 2*num_sols (fun x => Δδ cube x Δc)
+      : 2^w <= 2*num_sols (fun x : CrcField w => Δδ cube x Δc)
       := by
-        let Δcube := (fun x => Δδ cube x Δc)
+        let Δcube := (fun x : CrcField w => Δδ cube x Δc)
         -- lean knows all sorts of things about polynomials, we just
         -- have to map Δcube to one first
         --
@@ -303,7 +308,7 @@ theorem cube_Δδ_optimal (τ' : CrcField w -> CrcField w) (Δc : CrcField w)
           Nat.card (CrcField w)
             <= Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
           by
-            conv => rhs ; calc 2*num_sols (fun x => Δδ cube x Δc)
+            conv => rhs ; calc 2*num_sols (fun x : CrcField w => Δδ cube x Δc)
               _ = 2*#(Finset.univ.image Δcube)
                 := by simp only [num_sols, Δcube, Finset.univ_filter_exists]
               _ = 2*#(Finset.univ.image Δcube_poly.eval)
@@ -323,12 +328,13 @@ theorem cube_Δδ_optimal (τ' : CrcField w -> CrcField w) (Δc : CrcField w)
 
 
 
--- proof cube is optimal for g(x) in GF(2^(2^w)-1)
-theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
-  ----------------------------------------------
-  : num_sols (cube : CrcField w -> CrcField w)
-    >= num_sols (τ' : CrcField w -> CrcField w)
-  ----------------------------------------------
+-- proof cube is optimal for τg(x) in GF(2^(2^w-1))
+theorem cube_τg_optimal
+  -------------------------------------------------
+  : ∀ τ' : CrcField w -> CrcField w,
+    num_sols (fun x : CrcField w => τg τ' x)
+      <= num_sols (fun x : CrcField w => τg cube x)
+  -------------------------------------------------
   := by
     -- the basis of our proof
     --
@@ -506,9 +512,9 @@ theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
             exact Nat.Coprime.pow_left_bijective e_coprime.symm
         exact ⟨coprime_of_optimal, optimal_of_coprime⟩
     -- unfold things
-    unfold num_sols cube
+    intro τ'
+    unfold num_sols τg cube
     -- τ'(x) is probably smaller than the universe
-    rw [ge_iff_le]
     calc #({y | ∃ x, τ' x = y} : Finset (CrcField w))
       _ <= #(Finset.univ : Finset (CrcField w))
         := by
@@ -516,8 +522,8 @@ theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
           exact Finset.card_image_le
       _ = Nat.card (CrcField w)
         := by apply CrcField.card_univ
-    rw [<-ge_iff_le]
     -- and we can prove equality, which is a stronger case
+    rw [<-ge_iff_le]
     apply ge_of_eq
     -- change the goal to coprimality using optimal_iff_coprime_mul
     rw [optimal_iff_coprime_mul 3]
@@ -526,7 +532,7 @@ theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
     conv => rhs ; calc Nat.card (CrcField w)ˣ
       _ = Nat.card (CrcField w) - 1 := by apply Nat.card_units
       _ = 2^w - 1                   := by rw [CrcField.card]
-      _ = 2^((2^n)-1) - 1           := by rw [n_word_sized]
+      _ = 2^(2^n-1) - 1             := by rw [n_word_sized]
     -- note n != 0, otherwise that would imply w = 0
     have n_nezero : n ≠ 0
       := by
@@ -543,17 +549,17 @@ theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
     --
     have mul_eq_fermat_prod_sub_power_of_two
       -- 01.....1111 = 11.....1111 - 10.....0000
-      : 2^((2^n)-1) - 1 = (2^2^n - 1) - (2^((2^n)-1))
-      := by calc 2^((2^n)-1) - 1
-        _ = (2^((2^n)-1) - 1) + (2^((2^n)-1)) - (2^((2^n)-1))
+      :  2^(2^n-1)-1 = (2^2^n - 1) - (2^(2^n-1))
+      := by calc 2^(2^n-1)-1
+        _ = (2^(2^n-1)-1) + (2^(2^n-1)) - (2^(2^n-1))
           := by rw [add_tsub_cancel_right]
-        _ = (2^((2^n)-1) + 2^((2^n)-1) - 1) - (2^((2^n)-1))
+        _ = (2^(2^n-1) + 2^(2^n-1) - 1) - (2^(2^n-1))
           := by rw [<-Nat.sub_add_comm Nat.one_le_two_pow]
-        _ = (2*(2^((2^n)-1)) - 1) - (2^((2^n)-1))
+        _ = (2*(2^(2^n-1)) - 1) - (2^(2^n-1))
           := by rw [<-Nat.two_mul]
-        _ = (2^((2^n)-1+1) - 1) - (2^((2^n)-1))
+        _ = (2^(2^n-1+1) - 1) - (2^(2^n-1))
           := by rw [<-pow_succ']
-        _ = (2^2^n - 1) - (2^((2^n)-1))
+        _ = (2^2^n - 1) - (2^(2^n-1))
           := by rw [Nat.sub_add_cancel Nat.one_le_two_pow]
     rw [mul_eq_fermat_prod_sub_power_of_two]
     -- 3 divides products of Fermat numbers
@@ -586,8 +592,8 @@ theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
         apply Nat.Prime.dvd_of_dvd_pow Nat.prime_three at three_dvd_two
         -- lol
         contradiction
-    -- need to also show (2^2^n - 1) > (2^((2^n)-1))
-    have fermat_prod_ge_power_of_two : (2^2^n - 1) >= (2^((2^n)-1))
+    -- need to also show ge
+    have fermat_prod_ge_power_of_two : (2^2^n - 1) >= (2^(2^n-1))
       := by
         apply Nat.le_of_lt
         rw [
@@ -612,7 +618,7 @@ theorem cube_g_optimal (τ' : CrcField w -> CrcField w)
         rw [Nat.gcd_sub_left_right_of_dvd a b_ge_c a_dvd_b]
         exact a_coprime_c
     -- now we just need to put everything together
-    apply coprime_dvd_sub_of_coprime 3 (2^2^n - 1) (2^((2^n)-1))
+    apply coprime_dvd_sub_of_coprime 3 (2^2^n - 1) (2^(2^n-1))
     . exact fermat_prod_ge_power_of_two
     . -- 3 divides products of Fermat numbers
       exact three_dvd_fermat_prod
