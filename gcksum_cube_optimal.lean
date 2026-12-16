@@ -125,7 +125,7 @@ theorem cube_nontrivial
 def num_solutions (f : CrcField w -> CrcField w) : Nat
   := #({y | ∃ x, f x = y} : Finset (CrcField w))
 
--- as an example proof, we know the number of solutions to any f' is
+-- as an example proof, we know the number of solutions to any f is
 -- limited to the size of our field
 lemma num_solutions_le_univ (f : CrcField w -> CrcField w)
   : #({y | ∃ x, f x = y} : Finset (CrcField w)) ≤ Nat.card (CrcField w)
@@ -147,8 +147,8 @@ lemma num_solutions_gt_zero (f : CrcField w -> CrcField w)
       Finset.image_nonempty]
     exact Finset.univ_nonempty
 
--- and the number of solutions to any f' equals the size of our field
--- iff f' is bijective
+-- and the number of solutions to any f equals the size of our field
+-- iff f is bijective
 lemma num_solutions_optimal_iff_bijective (f : CrcField w -> CrcField w)
   : #({y | ∃ x, f x = y} : Finset (CrcField w)) = Nat.card (CrcField w)
     <-> Function.Bijective f
@@ -174,11 +174,11 @@ lemma num_solutions_optimal_iff_bijective (f : CrcField w -> CrcField w)
 --
 -- use 2* to avoid truncation issues
 lemma any_τ_Δδ_le_half_univ (Δc : CrcField w)
-  : ∀ τ' : CrcField w -> CrcField w,
-    2*#({y | ∃ x, Δδ τ' x Δc = y} : Finset (CrcField w)) ≤ 2^w
+  : ∀ τ : CrcField w -> CrcField w,
+    2*#({y | ∃ x, Δδ τ x Δc = y} : Finset (CrcField w)) ≤ 2^w
   := by
-    intro τ'
-    let Δτ' := (fun x : CrcField w => Δδ τ' x Δc)
+    intro τ
+    let Δτ := (fun x : CrcField w => Δδ τ x Δc)
     -- this trivializes when zero
     if Δc_zero? : Δc = 0 then
       unfold Δδ
@@ -195,10 +195,10 @@ lemma any_τ_Δδ_le_half_univ (Δc : CrcField w)
         Nat.succ_le_iff]
       exact Nat.one_lt_two_pow w_nezero.out
     else
-    -- all Δτ'(x) is 2 -> 1
-    have Δτ'_two_to_one
-      : ∀ y ∈ ({y | ∃ x, Δτ' x = y} : Finset (CrcField w)),
-        2 ≤ #({x | Δτ' x = y} : Finset (CrcField w))
+    -- all Δτ(x) is 2 -> 1
+    have Δτ_two_to_one
+      : ∀ y ∈ ({y | ∃ x, Δτ x = y} : Finset (CrcField w)),
+        2 ≤ #({x | Δτ x = y} : Finset (CrcField w))
       := by
         -- rewrite to there exists an x1
         intro y
@@ -217,17 +217,17 @@ lemma any_τ_Δδ_le_half_univ (Δc : CrcField w)
             unfold x2
             rw [ne_eq, Eq.comm, sub_eq_self, <-ne_eq]
             exact Δc_zero?
-        have x2_in_preimage : Δτ' x2 = y
-          := by calc Δτ' x2
-            _ = τ' (x1 - Δc + Δc) - τ' (x1 - Δc)
-              := by unfold Δτ' Δδ x2 ; rfl
-            _ = τ' (x1 + Δc) - τ' x1
+        have x2_in_preimage : Δτ x2 = y
+          := by calc Δτ x2
+            _ = τ (x1 - Δc + Δc) - τ (x1 - Δc)
+              := by unfold Δτ Δδ x2 ; rfl
+            _ = τ (x1 + Δc) - τ x1
               := by
                 rw [sub_add_cancel]
                 simp only [CharTwo.sub_eq_add]
                 ring
-            _ = Δτ' x1
-              := by unfold Δτ' Δδ ; rfl
+            _ = Δτ x1
+              := by unfold Δτ Δδ ; rfl
             _ = y
               := by exact x1_in_preimage
         -- which proves the set is ≥ 2
@@ -238,38 +238,38 @@ lemma any_τ_Δδ_le_half_univ (Δc : CrcField w)
           x2, x2_in_preimage,
           x1_ne_x2⟩
     -- 2 -> 1 halves the size of our universe
-    have Δτ'_halves_univ
-      : 2*#({y | ∃ x, Δτ' x = y} : Finset (CrcField w))
+    have Δτ_halves_univ
+      : 2*#({y | ∃ x, Δτ x = y} : Finset (CrcField w))
         ≤ Nat.card (CrcField w)
       := by
         simp only [Finset.univ_filter_exists]
         -- assume the opposite
-        by_contra Δτ'_gt_univ
-        push Not at Δτ'_gt_univ
+        by_contra Δτ_gt_univ
+        push Not at Δτ_gt_univ
         -- show this via sum of images
-        absurd Finset.card_eq_sum_card_image Δτ' Finset.univ
-        -- if any Δτ' image > 2, sum of images would be larger
+        absurd Finset.card_eq_sum_card_image Δτ Finset.univ
+        -- if any Δτ image > 2, sum of images would be larger
         -- than the universe
         apply ne_of_lt
         rw [<-gt_iff_lt]
-        calc ∑ y ∈ Finset.univ.image Δτ', #{x | Δτ' x = y}
-          _ ≥ ∑ y ∈ Finset.univ.image Δτ', 2
+        calc ∑ y ∈ Finset.univ.image Δτ, #{x | Δτ x = y}
+          _ ≥ ∑ y ∈ Finset.univ.image Δτ, 2
             := by
               apply Finset.sum_le_sum
               rw [<-Finset.univ_filter_exists]
-              apply Δτ'_two_to_one
-          _ = 2*#(Finset.univ.image Δτ')
+              apply Δτ_two_to_one
+          _ = 2*#(Finset.univ.image Δτ)
             := by
               simp only [Finset.sum_const, smul_eq_mul]
               ring
         -- 2*image > univ?
         rw [CrcField.card_univ]
-        exact Δτ'_gt_univ
+        exact Δτ_gt_univ
     -- simplify things
-    calc 2*#{y | ∃ x, Δδ τ' x Δc = y}
-      _ = 2*#{y | ∃ x, Δτ' x = y}   := by unfold Δτ' ; rfl
+    calc 2*#{y | ∃ x, Δδ τ x Δc = y}
+      _ = 2*#{y | ∃ x, Δτ x = y}   := by unfold Δτ ; rfl
       -- probably smaller than universe
-      _ ≤ Nat.card (CrcField w)     := by apply Δτ'_halves_univ
+      _ ≤ Nat.card (CrcField w)     := by apply Δτ_halves_univ
       _ = 2^w                       := by exact CrcField.card w
 
 -- cube expands to a polynomial of degree 2, min = 2^w/2
@@ -344,19 +344,19 @@ lemma cube_Δδ_ge_half_univ (Δc : CrcField w) (Δc_nezero : Δc ≠ 0)
 -- proof cube is optimal for Δδ(x) in GF(2^(2^n-1))
 theorem cube_Δδ_optimal (Δc : CrcField w)
   ----------------------------------------------------------
-  : ∀ τ' : CrcField w -> CrcField w,
-    #({y | ∃ x, Δδ τ' x Δc = y} : Finset (CrcField w))
+  : ∀ τ : CrcField w -> CrcField w,
+    #({y | ∃ x, Δδ τ x Δc = y} : Finset (CrcField w))
       ≤ #({y | ∃ x, Δδ cube x Δc = y} : Finset (CrcField w))
   ----------------------------------------------------------
   := by
-    intro τ'
+    intro τ
     -- this trivializes when zero
     if Δc_zero? : Δc = 0 then
       unfold Δδ
       simp only [Δc_zero?, add_zero, sub_self, Std.le_refl]
     else
     -- all functions map x and x - Δc to same, max = 2^w / 2
-    have := any_τ_Δδ_le_half_univ Δc τ'
+    have := any_τ_Δδ_le_half_univ Δc τ
     -- cube expands to a polynomial of degree 2, min = 2^w / 2
     have := cube_Δδ_ge_half_univ Δc Δc_zero?
     -- max = min, we're done here
@@ -554,16 +554,16 @@ lemma coprime_dvd_sub_of_coprime (a b c : Nat) (b_ge_c : b ≥ c)
 -- proof cube is optimal for τg(x) in GF(2^(2^n-1))
 theorem cube_τg_optimal
   -------------------------------------------------------
-  : ∀ τ' : CrcField w -> CrcField w,
-    #({y | ∃ x, τg τ' x = y} : Finset (CrcField w))
+  : ∀ τ : CrcField w -> CrcField w,
+    #({y | ∃ x, τg τ x = y} : Finset (CrcField w))
       ≤ #({y | ∃ x, τg cube x = y} : Finset (CrcField w))
   -------------------------------------------------------
   := by
     -- unfold things
-    intro τ'
+    intro τ
     unfold τg cube
-    -- τ'(x) is probably smaller than the universe
-    calc #{y | ∃ x, τ' x = y}
+    -- τ(x) is probably smaller than the universe
+    calc #{y | ∃ x, τ x = y}
       _ ≤ #Finset.univ
         := by
           rw [Finset.univ_filter_exists]

@@ -222,14 +222,14 @@ This is formalized in Lean like so:
 -- proof cube is optimal for τg(x) in GF(2^(2^n-1))
 theorem cube_τg_optimal
   -------------------------------------------------------
-  : ∀ τ' : CrcField w -> CrcField w,
-    #({y | ∃ x, τg τ' x = y} : Finset (CrcField w))
+  : ∀ τ : CrcField w -> CrcField w,
+    #({y | ∃ x, τg τ x = y} : Finset (CrcField w))
       ≤ #({y | ∃ x, τg cube x = y} : Finset (CrcField w))
   -------------------------------------------------------
 ```
 
-This is saying that for all possible $`\tau'(x)`$ functions, the number
-of solutions to $`\tau'(x)`$ is less than or equal to the number of
+This is saying that for all possible $`\tau(x)`$ functions, the number
+of solutions to $`\tau(x)`$ is less than or equal to the number of
 solutions to $`x^3`$.
 
 There is actually a hidden assumption here, that the number of solutions
@@ -269,14 +269,14 @@ This is formalized in Lean like so:
 -- proof cube is optimal for Δδ(x) in GF(2^(2^n-1))
 theorem cube_Δδ_optimal (Δc : CrcField w)
   ----------------------------------------------------------
-  : ∀ τ' : CrcField w -> CrcField w,
-    #({y | ∃ x, Δδ τ' x Δc = y} : Finset (CrcField w))
+  : ∀ τ : CrcField w -> CrcField w,
+    #({y | ∃ x, Δδ τ x Δc = y} : Finset (CrcField w))
       ≤ #({y | ∃ x, Δδ cube x Δc = y} : Finset (CrcField w))
   ----------------------------------------------------------
 ```
 
-This is saying that for all possible $`\tau'(x)`$ functions, the number
-of solutions to $`\Delta \delta(x)`$ with $`\tau'(x)`$ is less than or
+This is saying that for all possible $`\tau(x)`$ functions, the number
+of solutions to $`\Delta \delta(x)`$ with $`\tau(x)`$ is less than or
 equal to the number of solutions to
 $`\Delta \delta(x)`$ with $`\tau(x)=x^3`$.
 
