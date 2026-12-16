@@ -48,6 +48,10 @@ To watch build (useful when working on a proof):
 while true ; do inotifywait -rqe modify . ; lake build ; done
 ```
 
+The Lean toolchain also generates a GitHub action, which is nice. If you
+see a green checkmark above, that means `lake build` is passing without
+warnings.
+
 ---
 
 Heavy use of [`trace_state`][tactic-trace-state] is useful for building
