@@ -107,6 +107,8 @@ Hopefully this list will grow:
 
 ### Global-checksums (gcksums) in CRC rings
 
+Original commit: https://github.com/littlefs-project/littlefs/commit/1c5adf71b38f8eb26e5a00798bfdb5eac6c20a74
+
 First, some context.
 
 In littlefs, metadata is stored in an unordered set of metadata logs,
