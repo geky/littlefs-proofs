@@ -112,7 +112,7 @@ First, some context.
 In littlefs, metadata is stored in an unordered set of metadata logs,
 referred to as "mdirs". Each mdir can be updated atomically without
 affecting the other mdirs. This allows for cheap metadata updates and
-sidesteps the wandering tree problem [[ref][wandering-tree]], but
+sidesteps the wandering tree problem ([ref][wandering-tree]), but
 creates several new problems.
 
 The one we're interested in here is trying to store a single
@@ -310,7 +310,7 @@ proofs I would like to formalize, but are currently low-priority for me.
 ### CTZ skip-lists
 
 The math behind littlefs v2's CTZ skip-lists would be great to formalize
-[[ref][littlefs-ctz-skip-lists]].
+([ref][littlefs-ctz-skip-lists]).
 
 In particular, these equations:
 
@@ -391,7 +391,7 @@ suboptimal (TODO wait we can formalize this too). So far brute force
 suggests $`\tau(x)=x^{-1}`$ is optimal in $`\mathrm{GF}(2^4)`$,
 $`\mathrm{GF}(2^8)`$, and $`\mathrm{GF}(2^{16})`$, but things related to
 Fermat numbers are notorious for not exactly
-extrapolating [[ref][fermat-primes]].
+extrapolating ([ref][fermat-primes]).
 
 The two branches of this are:
 
@@ -421,7 +421,7 @@ joke.
 
 [![Graph representation of a hepteract][hepteract.svg]][hypercube]
 
-Be not afraid! [[ref][hypercube]]
+Be not afraid! ([ref][hypercube])
 
 ## Additional resources
 
