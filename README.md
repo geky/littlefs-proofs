@@ -102,8 +102,8 @@ unintentional mistakes jump out as errors.
 
 Hopefully this list will grow:
 
-- [$`\tau(x)=x^3`$ is optimal for $`\tau g(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$](#gcksum-in-crc-rings)
-- [$`\tau(x)=x^3`$ is optimal for $`\Delta \delta(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$](#gcksum-in-crc-rings)
+- [$`\tau(x)=x^3`$ is optimal for $`\tau g(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$ ](#gcksum-in-crc-rings)
+- [$`\tau(x)=x^3`$ is optimal for $`\Delta \delta(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$ ](#gcksum-in-crc-rings)
 
 ### Global-checksums (gcksums) in CRC rings
 
@@ -314,33 +314,47 @@ In particular, these equations:
 1. The number of pointers converges to 2 per block (CTZ builds a perfect
    binary tree):
 
-   ``` math
-   \lim_{n\to\infty}\frac{1}{n}\sum_i^{n}\left(\text{ctz}(i)+1\right)
-     = \sum_i\frac{1}{2^i} = 2
-   ```
+   <div align="center">
+
+   $`\displaystyle
+   \lim_{n\to\infty}\frac{1}{n}\sum_i^{n}\left(\mathrm{ctz}(i)+1\right)
+      = \sum_i\frac{1}{2^i} = 2
+   `$
+
+   </div>
 
 2. The file size $N$ of a CTZ skip-list with $n$ blocks, which block
    size $B$ in bytes and word size $w$ in bits:
 
-   ``` math
+   <div align="center">
+
+   $`\displaystyle
    N = \sum_i^n\left(B-\frac{w}{8}\left(\mathrm{ctz}(i)+1\right)\right)
      = Bn - \frac{w}{8}\left(2n-\mathrm{popcount}(n)\right)
-   ```
+   `$
+
+   </div>
 
    This property was invaluable in the informal proof
    (https://oeis.org/A001511 + https://oeis.org/A005187,
    OEIS is awesome):
+   
+   <div align="center">
 
-   ``` math
+   $`\displaystyle
    \sum_i^n\left(\mathrm{ctz}(i)+1\right) = 2n-\mathrm{popcount}(n)
-   ```
+   `$
 
+   </div>
+   
    But may also need to be formalized as a lemma.
 
 3. The inverse mapping of file offset $N$ to block index $n$ + offset
    $`\mathit{off}`$:
 
-   ``` math
+   <div align="center">
+
+   $`\displaystyle
    \begin{gathered}
    N = Bn - \frac{w}{8}\left(2n-\mathrm{popcount}(n)\right)
        + \mathit{off} \\
@@ -355,10 +369,12 @@ In particular, these equations:
           - \left(B-2\frac{w}{8}\right)n
           - \frac{w}{8}\mathrm{popcount}(n)
    \end{gathered}
-   ```
+   `$
+
+   </div>
 
    This one's a doozy. But very valuable.
-
+   
    Also maybe showing these don't overflow? That was a bug at one point.
 
 ### Global-checksums (gcksums) in word-sized fields
@@ -398,7 +414,7 @@ The two branches of this are:
    too shabby.
 
 I'm currently calling these permute functions the hepteract function
-($`\tau(x)=x^7`$) and antimoneract function ($`\tau(x)=x^{-1}`$), as a
+$`\tau(x)=x^7`$, and antimoneract function $`\tau(x)=x^{-1}`$, as a
 joke.
 
 [![Graph representation of a hepteract](https://upload.wikimedia.org/wikipedia/commons/2/2d/7-cube_graph.svg)](https://en.wikipedia.org/wiki/Hypercube)
