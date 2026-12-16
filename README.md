@@ -25,7 +25,7 @@ relatively easy (which Lean makes heavy use of).
 I'd also recommend pinning the current Lean version. Otherwise seemingly
 innocuous commands such as `lake --help` try to download and update the
 entire toolchain, which is not exactly helpful
-(https://github.com/leanprover/elan/issues/198).
+([leanprover/elan#198][elan-198]).
 
 ``` bash
 $ elan show
@@ -107,7 +107,7 @@ Hopefully this list will grow:
 
 ### Global-checksums (gcksums) in CRC rings
 
-Original commit: https://github.com/littlefs-project/littlefs/commit/1c5adf71b38f8eb26e5a00798bfdb5eac6c20a74
+Original commit: [littlefs-project/littlefs@1c5adf7][littlefs-1c5adf7]
 
 First, some context.
 
@@ -445,6 +445,7 @@ During this journey, these resources proved (heh) very useful:
 
 [littlefs]: https://github.com/littlefs-project/littlefs
 [littlefs-ctz-skip-lists]: https://github.com/littlefs-project/littlefs/blob/master/DESIGN.md#ctz-skip-lists
+[littlefs-1c5adf7]: https://github.com/littlefs-project/littlefs/commit/1c5adf71b38f8eb26e5a00798bfdb5eac6c20a74
 
 [lean]: https://lean-lang.org
 [lean-toolchain]: https://lean-lang.org/install/manual
@@ -454,6 +455,8 @@ During this journey, these resources proved (heh) very useful:
 [lean-is-this-the-end]: https://www.youtube.com/watch?v=0QZI_m8WZ0Q
 [lean-mathlib-docs]: https://leanprover-community.github.io/mathlib4_docs
 [lean-loogle]: https://loogle.lean-lang.org
+
+[elan-198]: https://github.com/leanprover/elan/issues/198
 
 [A051179]: https://oeis.org/A051179
 [A000079]: https://oeis.org/A000079
