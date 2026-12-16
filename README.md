@@ -418,7 +418,7 @@ joke.
 
 [![Graph representation of a hepteract][hepteract.svg]][hypercube]
 
-Be not afraid!
+Be not afraid! [[ref][hypercube]]
 
 ## Additional resources
 
