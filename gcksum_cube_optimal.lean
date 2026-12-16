@@ -168,202 +168,6 @@ lemma num_solutions_optimal_iff_bijective (f : CrcField w -> CrcField w)
 --- our core proofs! ---
 
 
--- proof cube is optimal for Δδ(x) in GF(2^(2^n-1))
-
--- all functions map x and x - Δc to same, max = 2^w/2
---
--- use 2* to avoid truncation issues
-lemma any_τ_Δδ_le_half_univ (Δc : CrcField w)
-  : ∀ τ : CrcField w -> CrcField w,
-    2*#({y | ∃ x, Δδ τ x Δc = y} : Finset (CrcField w)) ≤ 2^w
-  := by
-    intro τ
-    let Δτ := (fun x : CrcField w => Δδ τ x Δc)
-    -- this trivializes when zero
-    if Δc_zero? : Δc = 0 then
-      unfold Δδ
-      simp only [
-        Δc_zero?,
-        add_zero,
-        sub_self,
-        exists_const,
-        Finset.filter_eq,
-        Finset.mem_univ,
-        reduceIte,
-        Finset.card_singleton,
-        mul_one,
-        Nat.succ_le_iff]
-      exact Nat.one_lt_two_pow w_nezero.out
-    else
-    -- all Δτ(x) is 2 -> 1
-    have Δτ_two_to_one
-      : ∀ y ∈ ({y | ∃ x, Δτ x = y} : Finset (CrcField w)),
-        2 ≤ #({x | Δτ x = y} : Finset (CrcField w))
-      := by
-        -- rewrite to there exists an x1
-        intro y
-        simp only [
-          Finset.univ_filter_exists,
-          Finset.mem_image,
-          Finset.mem_univ,
-          true_and,
-          forall_exists_index]
-        intro x1 x1_in_preimage
-        -- subtracting Δc gives us a second solution
-        let x2 := x1 - Δc
-        have x1_ne_x2 : x1 ≠ x2
-          := by
-            -- we know this is true because Δc != 0
-            unfold x2
-            rw [ne_eq, Eq.comm, sub_eq_self, <-ne_eq]
-            exact Δc_zero?
-        have x2_in_preimage : Δτ x2 = y
-          := by calc Δτ x2
-            _ = τ (x1 - Δc + Δc) - τ (x1 - Δc)
-              := by unfold Δτ Δδ x2 ; rfl
-            _ = τ (x1 + Δc) - τ x1
-              := by
-                rw [sub_add_cancel]
-                simp only [CharTwo.sub_eq_add]
-                ring
-            _ = Δτ x1
-              := by unfold Δτ Δδ ; rfl
-            _ = y
-              := by exact x1_in_preimage
-        -- which proves the set is ≥ 2
-        rw [Nat.succ_le_iff, Finset.one_lt_card]
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        exact ⟨
-          x1, x1_in_preimage,
-          x2, x2_in_preimage,
-          x1_ne_x2⟩
-    -- 2 -> 1 halves the size of our universe
-    have Δτ_halves_univ
-      : 2*#({y | ∃ x, Δτ x = y} : Finset (CrcField w))
-        ≤ Nat.card (CrcField w)
-      := by
-        simp only [Finset.univ_filter_exists]
-        -- assume the opposite
-        by_contra Δτ_gt_univ
-        push Not at Δτ_gt_univ
-        -- show this via sum of images
-        absurd Finset.card_eq_sum_card_image Δτ Finset.univ
-        -- if any Δτ image > 2, sum of images would be larger
-        -- than the universe
-        apply ne_of_lt
-        rw [<-gt_iff_lt]
-        calc ∑ y ∈ Finset.univ.image Δτ, #{x | Δτ x = y}
-          _ ≥ ∑ y ∈ Finset.univ.image Δτ, 2
-            := by
-              apply Finset.sum_le_sum
-              rw [<-Finset.univ_filter_exists]
-              apply Δτ_two_to_one
-          _ = 2*#(Finset.univ.image Δτ)
-            := by
-              simp only [Finset.sum_const, smul_eq_mul]
-              ring
-        -- 2*image > univ?
-        rw [CrcField.card_univ]
-        exact Δτ_gt_univ
-    -- simplify things
-    calc 2*#{y | ∃ x, Δδ τ x Δc = y}
-      _ = 2*#{y | ∃ x, Δτ x = y}   := by unfold Δτ ; rfl
-      -- probably smaller than universe
-      _ ≤ Nat.card (CrcField w)     := by apply Δτ_halves_univ
-      _ = 2^w                       := by exact CrcField.card w
-
--- cube expands to a polynomial of degree 2, min = 2^w/2
---
--- use 2* to avoid truncation issues
-lemma cube_Δδ_ge_half_univ (Δc : CrcField w) (Δc_nezero : Δc ≠ 0)
-  : 2^w ≤ 2*#({y | ∃ x, Δδ cube x Δc = y} : Finset (CrcField w))
-  := by
-    let Δcube := (fun x : CrcField w => Δδ cube x Δc)
-    -- lean knows all sorts of things about polynomials, we just
-    -- have to map Δcube to one first
-    --
-    -- use the polynomial defined in cube_nontrivial
-    let Δcube_poly : (CrcField w)[X]
-      := (X^2)*C Δc + X*(C Δc^2) + C Δc^3
-    -- prove this is equivalent to cube_nontrivial
-    have Δcube_poly_eq : Δcube = Δcube_poly.eval
-      := by
-        ext x
-        unfold Δcube Δcube_poly
-        rw [cube_nontrivial]
-        simp only [
-          X_pow_mul_C,
-          eval_add,
-          eval_mul,
-          eval_C,
-          eval_pow,
-          eval_X,
-          add_left_inj]
-        ring
-    -- and we know Δcube_poly is degree 2
-    have Δcube_poly_deg2 : Δcube_poly.natDegree = 2
-      := by
-        unfold Δcube_poly
-        compute_degree
-        -- the catch is Δc might be zero, but we know it's not!
-        . exact Δc_nezero
-        -- also 0 ≤ 2
-        . norm_num
-        -- and 1 ≤ 2
-        . norm_num
-    -- lean expresses this strangely due to prioritizing
-    -- consistent < direction, avoiding truncation, etc,
-    -- but our goal here is:
-    --
-    -- FiniteField.card_image_polynomial_eval
-    --     : Fintype.card R
-    --         ≤ p.natDegree
-    --             * #(Finset.univ.image
-    --                 (fun (x : R) => Polynomial.eval x p))
-    --
-    suffices
-      Nat.card (CrcField w)
-        ≤ Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
-      by
-        conv => rhs ; calc 2*#{y | ∃ x, Δδ cube x Δc = y}
-          _ = 2*#(Finset.univ.image Δcube)
-            := by simp only [Δcube, Finset.univ_filter_exists]
-          _ = 2*#(Finset.univ.image Δcube_poly.eval)
-            := by rw [Δcube_poly_eq]
-          _ = Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
-            := by rw [Δcube_poly_deg2]
-        rw [<-CrcField.card]
-        exact this
-    -- can now apply FiniteField.card_image_polynomial_eval
-    rw [Nat.card_eq_fintype_card]
-    refine FiniteField.card_image_polynomial_eval ?_
-    -- just need to show 0 < degree = 2
-    rw [<-Polynomial.natDegree_pos_iff_degree_pos, Δcube_poly_deg2]
-    norm_num
-
--- proof cube is optimal for Δδ(x) in GF(2^(2^n-1))
-theorem cube_Δδ_optimal (Δc : CrcField w)
-  ----------------------------------------------------------
-  : ∀ τ : CrcField w -> CrcField w,
-    #({y | ∃ x, Δδ τ x Δc = y} : Finset (CrcField w))
-      ≤ #({y | ∃ x, Δδ cube x Δc = y} : Finset (CrcField w))
-  ----------------------------------------------------------
-  := by
-    intro τ
-    -- this trivializes when zero
-    if Δc_zero? : Δc = 0 then
-      unfold Δδ
-      simp only [Δc_zero?, add_zero, sub_self, Std.le_refl]
-    else
-    -- all functions map x and x - Δc to same, max = 2^w / 2
-    have := any_τ_Δδ_le_half_univ Δc τ
-    -- cube expands to a polynomial of degree 2, min = 2^w / 2
-    have := cube_Δδ_ge_half_univ Δc Δc_zero?
-    -- max = min, we're done here
-    linarith
-
-
-
 -- proof cube is optimal for τg(x) in GF(2^(2^n-1))
 
 -- x^e is optimal iff e is coprime with the order of the field's
@@ -659,6 +463,202 @@ theorem cube_τg_optimal
     . -- but 3 does _not_ divide powers of two!
       rw [Nat.Prime.coprime_iff_not_dvd Nat.prime_three]
       exact three_not_dvd_power_of_two
+
+
+
+-- proof cube is optimal for Δδ(x) in GF(2^(2^n-1))
+
+-- all functions map x and x - Δc to same, max = 2^w/2
+--
+-- use 2* to avoid truncation issues
+lemma any_τ_Δδ_le_half_univ (Δc : CrcField w)
+  : ∀ τ : CrcField w -> CrcField w,
+    2*#({y | ∃ x, Δδ τ x Δc = y} : Finset (CrcField w)) ≤ 2^w
+  := by
+    intro τ
+    let Δτ := (fun x : CrcField w => Δδ τ x Δc)
+    -- this trivializes when zero
+    if Δc_zero? : Δc = 0 then
+      unfold Δδ
+      simp only [
+        Δc_zero?,
+        add_zero,
+        sub_self,
+        exists_const,
+        Finset.filter_eq,
+        Finset.mem_univ,
+        reduceIte,
+        Finset.card_singleton,
+        mul_one,
+        Nat.succ_le_iff]
+      exact Nat.one_lt_two_pow w_nezero.out
+    else
+    -- all Δτ(x) is 2 -> 1
+    have Δτ_two_to_one
+      : ∀ y ∈ ({y | ∃ x, Δτ x = y} : Finset (CrcField w)),
+        2 ≤ #({x | Δτ x = y} : Finset (CrcField w))
+      := by
+        -- rewrite to there exists an x1
+        intro y
+        simp only [
+          Finset.univ_filter_exists,
+          Finset.mem_image,
+          Finset.mem_univ,
+          true_and,
+          forall_exists_index]
+        intro x1 x1_in_preimage
+        -- subtracting Δc gives us a second solution
+        let x2 := x1 - Δc
+        have x1_ne_x2 : x1 ≠ x2
+          := by
+            -- we know this is true because Δc != 0
+            unfold x2
+            rw [ne_eq, Eq.comm, sub_eq_self, <-ne_eq]
+            exact Δc_zero?
+        have x2_in_preimage : Δτ x2 = y
+          := by calc Δτ x2
+            _ = τ (x1 - Δc + Δc) - τ (x1 - Δc)
+              := by unfold Δτ Δδ x2 ; rfl
+            _ = τ (x1 + Δc) - τ x1
+              := by
+                rw [sub_add_cancel]
+                simp only [CharTwo.sub_eq_add]
+                ring
+            _ = Δτ x1
+              := by unfold Δτ Δδ ; rfl
+            _ = y
+              := by exact x1_in_preimage
+        -- which proves the set is ≥ 2
+        rw [Nat.succ_le_iff, Finset.one_lt_card]
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨
+          x1, x1_in_preimage,
+          x2, x2_in_preimage,
+          x1_ne_x2⟩
+    -- 2 -> 1 halves the size of our universe
+    have Δτ_halves_univ
+      : 2*#({y | ∃ x, Δτ x = y} : Finset (CrcField w))
+        ≤ Nat.card (CrcField w)
+      := by
+        simp only [Finset.univ_filter_exists]
+        -- assume the opposite
+        by_contra Δτ_gt_univ
+        push Not at Δτ_gt_univ
+        -- show this via sum of images
+        absurd Finset.card_eq_sum_card_image Δτ Finset.univ
+        -- if any Δτ image > 2, sum of images would be larger
+        -- than the universe
+        apply ne_of_lt
+        rw [<-gt_iff_lt]
+        calc ∑ y ∈ Finset.univ.image Δτ, #{x | Δτ x = y}
+          _ ≥ ∑ y ∈ Finset.univ.image Δτ, 2
+            := by
+              apply Finset.sum_le_sum
+              rw [<-Finset.univ_filter_exists]
+              apply Δτ_two_to_one
+          _ = 2*#(Finset.univ.image Δτ)
+            := by
+              simp only [Finset.sum_const, smul_eq_mul]
+              ring
+        -- 2*image > univ?
+        rw [CrcField.card_univ]
+        exact Δτ_gt_univ
+    -- simplify things
+    calc 2*#{y | ∃ x, Δδ τ x Δc = y}
+      _ = 2*#{y | ∃ x, Δτ x = y}   := by unfold Δτ ; rfl
+      -- probably smaller than universe
+      _ ≤ Nat.card (CrcField w)     := by apply Δτ_halves_univ
+      _ = 2^w                       := by exact CrcField.card w
+
+-- cube expands to a polynomial of degree 2, min = 2^w/2
+--
+-- use 2* to avoid truncation issues
+lemma cube_Δδ_ge_half_univ (Δc : CrcField w) (Δc_nezero : Δc ≠ 0)
+  : 2^w ≤ 2*#({y | ∃ x, Δδ cube x Δc = y} : Finset (CrcField w))
+  := by
+    let Δcube := (fun x : CrcField w => Δδ cube x Δc)
+    -- lean knows all sorts of things about polynomials, we just
+    -- have to map Δcube to one first
+    --
+    -- use the polynomial defined in cube_nontrivial
+    let Δcube_poly : (CrcField w)[X]
+      := (X^2)*C Δc + X*(C Δc^2) + C Δc^3
+    -- prove this is equivalent to cube_nontrivial
+    have Δcube_poly_eq : Δcube = Δcube_poly.eval
+      := by
+        ext x
+        unfold Δcube Δcube_poly
+        rw [cube_nontrivial]
+        simp only [
+          X_pow_mul_C,
+          eval_add,
+          eval_mul,
+          eval_C,
+          eval_pow,
+          eval_X,
+          add_left_inj]
+        ring
+    -- and we know Δcube_poly is degree 2
+    have Δcube_poly_deg2 : Δcube_poly.natDegree = 2
+      := by
+        unfold Δcube_poly
+        compute_degree
+        -- the catch is Δc might be zero, but we know it's not!
+        . exact Δc_nezero
+        -- also 0 ≤ 2
+        . norm_num
+        -- and 1 ≤ 2
+        . norm_num
+    -- lean expresses this strangely due to prioritizing
+    -- consistent < direction, avoiding truncation, etc,
+    -- but our goal here is:
+    --
+    -- FiniteField.card_image_polynomial_eval
+    --     : Fintype.card R
+    --         ≤ p.natDegree
+    --             * #(Finset.univ.image
+    --                 (fun (x : R) => Polynomial.eval x p))
+    --
+    suffices
+      Nat.card (CrcField w)
+        ≤ Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
+      by
+        conv => rhs ; calc 2*#{y | ∃ x, Δδ cube x Δc = y}
+          _ = 2*#(Finset.univ.image Δcube)
+            := by simp only [Δcube, Finset.univ_filter_exists]
+          _ = 2*#(Finset.univ.image Δcube_poly.eval)
+            := by rw [Δcube_poly_eq]
+          _ = Δcube_poly.natDegree * #(Finset.univ.image Δcube_poly.eval)
+            := by rw [Δcube_poly_deg2]
+        rw [<-CrcField.card]
+        exact this
+    -- can now apply FiniteField.card_image_polynomial_eval
+    rw [Nat.card_eq_fintype_card]
+    refine FiniteField.card_image_polynomial_eval ?_
+    -- just need to show 0 < degree = 2
+    rw [<-Polynomial.natDegree_pos_iff_degree_pos, Δcube_poly_deg2]
+    norm_num
+
+-- proof cube is optimal for Δδ(x) in GF(2^(2^n-1))
+theorem cube_Δδ_optimal (Δc : CrcField w)
+  ----------------------------------------------------------
+  : ∀ τ : CrcField w -> CrcField w,
+    #({y | ∃ x, Δδ τ x Δc = y} : Finset (CrcField w))
+      ≤ #({y | ∃ x, Δδ cube x Δc = y} : Finset (CrcField w))
+  ----------------------------------------------------------
+  := by
+    intro τ
+    -- this trivializes when zero
+    if Δc_zero? : Δc = 0 then
+      unfold Δδ
+      simp only [Δc_zero?, add_zero, sub_self, Std.le_refl]
+    else
+    -- all functions map x and x - Δc to same, max = 2^w / 2
+    have := any_τ_Δδ_le_half_univ Δc τ
+    -- cube expands to a polynomial of degree 2, min = 2^w / 2
+    have := cube_Δδ_ge_half_univ Δc Δc_zero?
+    -- max = min, we're done here
+    linarith
 
 
 
