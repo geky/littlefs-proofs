@@ -102,8 +102,8 @@ unintentional mistakes jump out as errors.
 
 Hopefully this list will grow:
 
-- [$`\tau(x)=x^3`$ is optimal for $`\tau g(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$ ](#gcksum-in-crc-rings)
-- [$`\tau(x)=x^3`$ is optimal for $`\Delta \delta(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$ ](#gcksum-in-crc-rings)
+- [$`\tau(x)=x^3`$ is optimal for $`\tau g(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$ ](#tauxx3-is-optimal-for-tau-gx-in-mathrmgf22n-1)
+- [$`\tau(x)=x^3`$ is optimal for $`\Delta \delta(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$ ](#tauxx3-is-optimal-for-delta-deltax-in-mathrmgf22n-1)
 
 ### Global-checksums (gcksums) in CRC rings
 
@@ -248,8 +248,8 @@ The proof is in [`cube_τg_optimal`][gco], and follows these rough steps:
 
 3. Which can be rewritten as
    $`2^{2^n-1}-1 = \underbrace{(2^{2^n}-1)}_a - \underbrace{(2^{2^n-1})}_b`$,
-   where $a$ is a product of Fermat numbers (https://oeis.org/A051179)
-   and $b$ is a power-of-two (https://oeis.org/A000079).
+   where $a$ is a product of Fermat numbers ([A051179][A051179])
+   and $b$ is a power-of-two ([A000079][A000079]).
 
 4. 3 divides the products of Fermat numbers, and 3 is notably not 2, so
    3 is coprime with $`\mathrm{GF}(2^{2^n-1})^{\times}`$
@@ -307,7 +307,7 @@ proofs I would like to formalize, but are currently low-priority for me.
 ### CTZ skip-lists
 
 The math behind littlefs v2's CTZ skip-lists would be great to formalize
-([more info][littlefs-ctz-skip-lists]).
+([ref][littlefs-ctz-skip-lists]).
 
 In particular, these equations:
 
@@ -336,8 +336,7 @@ In particular, these equations:
    </div>
 
    This property was invaluable in the informal proof
-   (https://oeis.org/A001511 + https://oeis.org/A005187,
-   OEIS is awesome):
+   ([A001511][A001511] + [A005187][A005187], OEIS is awesome):
    
    <div align="center">
 
@@ -384,7 +383,7 @@ find an optimal $`\tau(x)`$ for word-sized Galois fields,
 $`\mathrm{GF}(2^{2^n})`$. This would be more useful for non-CRC things
 like cryptographic hashes.
 
-Humorously, `cube_τg_optimal` actually proves $`\tau(x)=x^3`$ is
+Humorously, [`cube_τg_optimal`][gco] actually proves $`\tau(x)=x^3`$ is
 suboptimal (TODO wait we can formalize this too). So far brute force
 suggests $`\tau(x)=x^{-1}`$ is optimal in $`\mathrm{GF}(2^4)`$,
 $`\mathrm{GF}(2^8)`$, and $`\mathrm{GF}(2^{16})`$, but things related to
@@ -417,7 +416,7 @@ I'm currently calling these permute functions the hepteract function
 $`\tau(x)=x^7`$, and antimoneract function $`\tau(x)=x^{-1}`$, as a
 joke.
 
-[![Graph representation of a hepteract](https://upload.wikimedia.org/wikipedia/commons/2/2d/7-cube_graph.svg)](https://en.wikipedia.org/wiki/Hypercube)
+[![Graph representation of a hepteract][hepteract.svg]][hypercube]
 
 Be not afraid!
 
@@ -438,6 +437,7 @@ During this journey, these resources proved (heh) very useful:
 
 [littlefs]: https://github.com/littlefs-project/littlefs
 [littlefs-ctz-skip-lists]: https://github.com/littlefs-project/littlefs/blob/master/DESIGN.md#ctz-skip-lists
+
 [lean]: https://lean-lang.org
 [lean-toolchain]: https://lean-lang.org/install/manual
 [tactic-trace-state]: https://lean-lang.org/doc/reference/latest/Tactic-Proofs/Tactic-Reference/#trace_state
@@ -446,6 +446,16 @@ During this journey, these resources proved (heh) very useful:
 [lean-is-this-the-end]: https://www.youtube.com/watch?v=0QZI_m8WZ0Q
 [lean-mathlib-docs]: https://leanprover-community.github.io/mathlib4_docs
 [lean-loogle]: https://loogle.lean-lang.org
+
+[A051179]: https://oeis.org/A051179
+[A000079]: https://oeis.org/A000079
+[A001511]: https://oeis.org/A001511
+[A005187]: https://oeis.org/A005187
+
 [fermat-primes]: https://en.wikipedia.org/wiki/Fermat_number#Primality
+[wandering-tree]: http://www.linux-mtd.infradead.org/tech/JFFS3design.pdf
+[hepteract.svg]: https://upload.wikimedia.org/wikipedia/commons/2/2d/7-cube_graph.svg
+[hypercube]: https://en.wikipedia.org/wiki/Hypercube
 
 [gco]: ./gcksum_cube_optimal.lean
+
