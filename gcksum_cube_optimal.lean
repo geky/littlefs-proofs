@@ -168,7 +168,7 @@ lemma num_solutions_optimal_iff_bijective (f : CrcField w -> CrcField w)
 --- our core proofs! ---
 
 
--- proof cube is optimal for Δδ(x) in GF(2^(2^w-1))
+-- proof cube is optimal for Δδ(x) in GF(2^(2^n-1))
 
 -- all functions map x and x - Δc to same, max = 2^w/2
 --
@@ -341,13 +341,13 @@ lemma cube_Δδ_ge_half_univ (Δc : CrcField w) (Δc_nezero : Δc ≠ 0)
     rw [<-Polynomial.natDegree_pos_iff_degree_pos, Δcube_poly_deg2]
     norm_num
 
--- proof cube is optimal for Δδ(x) in GF(2^(2^w-1))
+-- proof cube is optimal for Δδ(x) in GF(2^(2^n-1))
 theorem cube_Δδ_optimal (Δc : CrcField w)
-  --------------------------------------------------------
+  ----------------------------------------------------------
   : ∀ τ' : CrcField w -> CrcField w,
     #({y | ∃ x, Δδ τ' x Δc = y} : Finset (CrcField w))
       ≤ #({y | ∃ x, Δδ cube x Δc = y} : Finset (CrcField w))
-  --------------------------------------------------------
+  ----------------------------------------------------------
   := by
     intro τ'
     -- this trivializes when zero
@@ -364,7 +364,7 @@ theorem cube_Δδ_optimal (Δc : CrcField w)
 
 
 
--- proof cube is optimal for τg(x) in GF(2^(2^w-1))
+-- proof cube is optimal for τg(x) in GF(2^(2^n-1))
 
 -- x^e is optimal iff e is coprime with the order of the field's
 -- multiplicative cycle
@@ -551,13 +551,13 @@ lemma coprime_dvd_sub_of_coprime (a b c : Nat) (b_ge_c : b ≥ c)
     rw [Nat.gcd_sub_left_right_of_dvd a b_ge_c a_dvd_b]
     exact a_coprime_c
 
--- proof cube is optimal for τg(x) in GF(2^(2^w-1))
+-- proof cube is optimal for τg(x) in GF(2^(2^n-1))
 theorem cube_τg_optimal
-  -----------------------------------------------------
+  -------------------------------------------------------
   : ∀ τ' : CrcField w -> CrcField w,
     #({y | ∃ x, τg τ' x = y} : Finset (CrcField w))
       ≤ #({y | ∃ x, τg cube x = y} : Finset (CrcField w))
-  -----------------------------------------------------
+  -------------------------------------------------------
   := by
     -- unfold things
     intro τ'
@@ -590,10 +590,9 @@ theorem cube_τg_optimal
         exact w_nezero.out
     -- here's the meat of our proof
     --
-    -- we can show that 3 is coprime with 2^((2^n)-1) - 1 by
-    -- splitting 2^((2^n)-1) - 1 into (2^2^n - 1) - (2^((2^n)-1)),
-    -- where 2^2^n - 1 is a product of Fermat numbers, and
-    -- 2^((2^n)-1) is a power of two
+    -- we can show that 3 is coprime with 2^(2^n-1)-1 by splitting
+    -- 2^(2^n-1)-1 into (2^2^n - 1) - (2^(2^n-1)), where 2^2^n - 1 is a
+    -- product of Fermat numbers, and 2^(2^n-1) is a power of two
     --
     have mul_eq_fermat_prod_sub_power_of_two
       -- 01.....1111 = 11.....1111 - 10.....0000
