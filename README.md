@@ -91,7 +91,7 @@ to $`\tau(\Delta c)`$ (the $`g`$ drops out), and the constraint
 `τ_linear` will probably prove useful. Lean also warns the proof is
 incomplete due to the use of `sorry`.
 
-If you're curious, [`linear_trivial`][gco] contains the completed proof.
+If you're curious, [`linear_trivial`](./gcksum_cube_optimal.lean?raw=1#:~:text=theorem%20linear_trivial) contains the completed proof.
 
 You can also just leave the proof incomplete and Lean will dump the
 current goal with an error, but I like to terminate incomplete proofs
@@ -172,7 +172,7 @@ gcksum, $`\Delta g = g' - g`$:
 ```
 
 But, uh oh, $g$ just canceled itself out! In effect we've just appended
-the checksum twice (formalized as [`noop_trivial`][gco]).
+the checksum twice (formalized as [`noop_trivial`][noop_trivial]).
 
 To solve this, we apply a non-linear function $`\tau(x)`$, that mixes in
 bits from the other mdir checksums:
@@ -239,10 +239,12 @@ the closer we can get to that the better.
 
 ---
 
-The proof is in [`cube_τg_optimal`][gco], and follows these rough steps:
+The proof is in [`cube_τg_optimal`][cube_τg_optimal], and follows these
+rough steps:
 
 1. $x^e$ is optimal iff $e$ is coprime with the order of the field's
-   multiplicative cycle ([`pow_optimal_iff_coprime_mul`][gco]).
+   multiplicative cycle
+   ([`pow_optimal_iff_coprime_mul`][pow_optimal_iff_coprime_mul]).
 
 2. The order of $`\mathrm{GF}(2^{2^n-1})^{\times} = 2^{2^n-1}-1`$.
 
@@ -256,7 +258,7 @@ The proof is in [`cube_τg_optimal`][gco], and follows these rough steps:
 5. 3 is notably not 2, so coprime with $b$.
 
 6. So 3 is coprime with $`\mathrm{GF}(2^{2^n-1})^{\times}`$
-   ([`coprime_dvd_sub_of_coprime`][gco]).
+   ([`coprime_dvd_sub_of_coprime`][coprime_dvd_sub_of_coprime]).
 
 ### $`\tau(x)=x^3`$ is optimal for $`\Delta \delta(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$
 
@@ -285,19 +287,20 @@ $`\Delta \delta(x)`$ with $`\tau(x)=x^3`$.
 
 ---
 
-The proof is in [`cube_Δδ_optimal`][gco], and follows these rough steps:
+The proof is in [`cube_Δδ_optimal`][cube_Δδ_optimal], and follows these
+rough steps:
 
 1. First note that given $x_1$, $x_2$ such that $`x_2=x_1+\Delta c`$
    gives you the same $y$. This is true for any $`\tau(x)`$, and limits
    the number of solutions to at most $`\frac{2^w}{2}`$
-   ([`any_τ_Δδ_le_half_univ`][gco]).
+   ([`any_τ_Δδ_le_half_univ`][any_τ_Δδ_le_half_univ]).
 
 2. Expanding $`\Delta \delta(x)`$ with $`\tau(x)=x^3`$ gives us a
    2-degree polynomial:
    $`\Delta \delta(x) = x^2\Delta c + x(\Delta c)^2 + (\Delta c)^3`$,
    implying at most 2 roots, aka at most 2 collisions, limiting the
    number of solutions to at least $`\frac{2^w}{2}`$
-   ([`cube_Δδ_ge_half_univ`][gco]).
+   ([`cube_Δδ_ge_half_univ`][cube_Δδ_ge_half_univ]).
 
 3. Min = max, therefore $`\tau(x)=x^3`$ is optimal.
 
@@ -386,11 +389,11 @@ find an optimal $`\tau(x)`$ for word-sized Galois fields,
 $`\mathrm{GF}(2^{2^n})`$. This would be more useful for non-CRC things
 like cryptographic hashes.
 
-Humorously, [`cube_τg_optimal`][gco] actually proves $`\tau(x)=x^3`$ is
-suboptimal (TODO wait we can formalize this too). So far brute force
-suggests $`\tau(x)=x^{-1}`$ is optimal in $`\mathrm{GF}(2^4)`$,
-$`\mathrm{GF}(2^8)`$, and $`\mathrm{GF}(2^{16})`$, but things related to
-Fermat numbers are notorious for not exactly
+Humorously, [`cube_τg_optimal`][cube_τg_optimal] actually proves
+$`\tau(x)=x^3`$ is suboptimal (TODO wait we can formalize this too). So
+far brute force suggests $`\tau(x)=x^{-1}`$ is optimal in
+$`\mathrm{GF}(2^4)`$, $`\mathrm{GF}(2^8)`$, and $`\mathrm{GF}(2^{16})`$,
+but things related to Fermat numbers are notorious for not exactly
 extrapolating ([ref][fermat-primes]).
 
 The two branches of this are:
@@ -460,5 +463,12 @@ During this journey, these resources proved (heh) very useful:
 [hepteract.svg]: https://upload.wikimedia.org/wikipedia/commons/2/2d/7-cube_graph.svg
 [hypercube]: https://en.wikipedia.org/wiki/Hypercube
 
-[gco]: ./gcksum_cube_optimal.lean
+[noop_trivial]: ./gcksum_cube_optimal.lean?raw=1#:~:text=theorem%20noop_trivial
+[linear_trivial]: ./gcksum_cube_optimal.lean?raw=1#:~:text=theorem%20linear_trivial
+[cube_τg_optimal]: ./gcksum_cube_optimal.lean?raw=1#:~:text=theorem%20cube_τg_optimal
+[cube_Δδ_optimal]: ./gcksum_cube_optimal.lean?raw=1#:~:text=theorem%20cube_Δδ_optimal
+[pow_optimal_iff_coprime_mul]: ./gcksum_cube_optimal.lean?raw=1#:~:text=lemma%20pow_optimal_iff_coprime_mul
+[coprime_dvd_sub_of_coprime]: ./gcksum_cube_optimal.lean?raw=1#:~:text=lemma%20coprime_dvd_sub_of_coprime
+[any_τ_Δδ_le_half_univ]: ./gcksum_cube_optimal.lean?raw=1#:~:text=lemma%20any_τ_Δδ_le_half_univ
+[cube_Δδ_ge_half_univ]: ./gcksum_cube_optimal.lean?raw=1#:~:text=lemma%20cube_Δδ_ge_half_univ
 
