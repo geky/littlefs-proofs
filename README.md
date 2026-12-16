@@ -251,8 +251,11 @@ The proof is in [`cube_τg_optimal`][gco], and follows these rough steps:
    where $a$ is a product of Fermat numbers ([A051179][A051179])
    and $b$ is a power-of-two ([A000079][A000079]).
 
-4. 3 divides the products of Fermat numbers, and 3 is notably not 2, so
-   3 is coprime with $`\mathrm{GF}(2^{2^n-1})^{\times}`$
+4. 3 divides the products of Fermat numbers, so divides $a$.
+
+5. 3 is notably not 2, so coprime with $b$.
+
+6. So 3 is coprime with $`\mathrm{GF}(2^{2^n-1})^{\times}`$
    ([`coprime_dvd_sub_of_coprime`][gco]).
 
 ### $`\tau(x)=x^3`$ is optimal for $`\Delta \delta(x)`$ in $`\mathrm{GF}(2^{2^n-1})`$
@@ -284,9 +287,9 @@ $`\Delta \delta(x)`$ with $`\tau(x)=x^3`$.
 
 The proof is in [`cube_Δδ_optimal`][gco], and follows these rough steps:
 
-1. First note for any $`\tau(x)`$, given $x_1$, $x_2$ such that
-   $`x_2=x_1+\Delta c`$ gives you the same $y$. This limits the number
-   of solutions to at most $`\frac{2^w}{2}`$
+1. First note that given $x_1$, $x_2$ such that $`x_2=x_1+\Delta c`$
+   gives you the same $y$. This is true for any $`\tau(x)`$, and limits
+   the number of solutions to at most $`\frac{2^w}{2}`$
    ([`any_τ_Δδ_le_half_univ`][gco]).
 
 2. Expanding $`\Delta \delta(x)`$ with $`\tau(x)=x^3`$ gives us a
